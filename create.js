@@ -96,7 +96,8 @@ function filters(){return {units:[...$("units").querySelectorAll("input:checked"
 function updateFilters(){pool=MusicData.filter(allMusic,filters());limit=60;renderPicker();}
 function renderPicker(){
  const used=new Set(cells.filter(Number.isInteger));
- $("load-status").textContent=allMusic.length?`${MusicData.eligibilityMode()==="confirmed"?"確認済み抽選対象":"仮の抽選対象"}：${pool.length}曲${MusicData.eligibilityMode()==="confirmed"?"":"（開発用）"}`:$("load-status").textContent;
+ const eligibilityMode=MusicData.eligibilityMode();
+ $("load-status").textContent=allMusic.length?`${eligibilityMode==="confirmed"?"確認済み抽選対象":eligibilityMode==="provisional"?"暫定抽選対象（正式な抽選範囲は未確認）":"仮の抽選対象（開発用）"}：${pool.length}曲`:$("load-status").textContent;
  $("draw").disabled=$("fill").disabled=!allMusic.length;
  $("target").textContent=`抽選対象：${pool.length}曲 / 未配置の対象：${pool.filter(m=>!used.has(m.id)).length}曲`;
  $("pick-status").textContent=target===null?"楽曲を選ぶと最初の空きマスに配置します。":`${target+1}マス目を${cells[target]===null?"選択中":"変更中"}`;

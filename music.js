@@ -48,7 +48,7 @@ async function load({includeUnavailable=false} = {}) {
     if (!Array.isArray(data) || !data.length) throw new Error("楽曲データが不正です");
     return includeUnavailable ? data : data.filter(m => m.isAvailable !== false);
 }
-function eligibilityMode(){return window.BingoConfig?.eligibility==="confirmed"?"confirmed":"development";}
+function eligibilityMode(){const mode=window.BingoConfig?.eligibility;return ["confirmed","provisional"].includes(mode)?mode:"development";}
 function eligible(m, mode=eligibilityMode()){return !!m && m.isAvailable!==false && (mode==="confirmed"?m.isCheerfulEligible===true:m.isCheerfulEligible!==false);}
 function filter(musics, {units = UNITS.map(u=>u.name), musicType="all", query="", years=null, eligibility=eligibilityMode()} = {}) {
     const q = normalize(query).trim();

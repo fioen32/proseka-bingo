@@ -65,5 +65,22 @@ class ReleaseTest(unittest.TestCase):
             p.build(self.root, self.out, now=NOW)
         self.assertTrue(self.out.is_dir())
 
+    def test_provisional_allows_unknown_not_excluded(self):
+        (self.root / "site-config.js").write_text('window.BingoConfig = {\n    eligibility: "provisional",\n};')
+        self.rows[0]["isCheerfulEligible"] = None
+        self.write_data()
+        p.manifest(self.root, mode="provisional", now=NOW)
+        with self.assertRaises(u.UpdateError):
+            p.manifest(self.root, mode="confirmed", now=NOW)
+        self.rows[0]["isCheerfulEligible"] = False
+        self.write_data()
+        with self.assertRaises(u.UpdateError):
+            p.manifest(self.root, mode="provisional", now=NOW)
+    def test_development_never_allowed(self):
+        (self.root / "site-config.js").write_text('eligibility: "development"')
+        for mode in ("development", "provisional", "confirmed"):
+            with self.assertRaises(u.UpdateError):
+                p.manifest(self.root, mode=mode, now=NOW)
+
 if __name__ == "__main__":
     unittest.main()

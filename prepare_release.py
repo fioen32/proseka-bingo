@@ -22,7 +22,8 @@ WEB_FILES = (
     "updates.html", "support.css",
 )
 
-def manifest(root: Path, *, now=None):
+def manifest(root: Path, *, mode="confirmed", now=None):
+    u.require(mode in ("confirmed", "provisional"), "Release mode must be confirmed or provisional")
     for name in ("data", "jackets"):
         u.require((root / name).is_dir() and not (root / name).is_symlink(),
                   f"Missing or invalid directory: {name}")
@@ -30,15 +31,14 @@ def manifest(root: Path, *, now=None):
         p = root / name
         u.require(p.is_file() and not p.is_symlink(), f"Missing or invalid file: {name}")
     config = (root / "site-config.js").read_text(encoding="utf-8-sig")
-    u.require(bool(re.search(r'^\s*eligibility\s*:\s*["\']confirmed["\']\s*[,}]?', config, re.M))
-              and not re.search(r'^\s*eligibility\s*:\s*["\']development["\']', config, re.M),
-              'site-config.js: eligibility must be confirmed before release')
+    modes = re.findall(r'^\s*eligibility\s*:\s*["\']([^"\']+)["\']', config, re.M)
+    u.require(modes == [mode], f"site-config.js: eligibility must match release mode {mode}")
     today = (now or datetime.now(u.JST)).date()
     raw = u.read_bytes(root / "data/musics.json")
     rows = u.parse_json(raw, "music data")
     u.validate_rows(rows, today)
-    count = sum(r["isAvailable"] and r["isCheerfulEligible"] is True for r in rows)
-    u.require(count >= 25, f"At least 25 confirmed eligible songs required; got {count}")
+    count = sum(r["isAvailable"] and (r["isCheerfulEligible"] is True if mode == "confirmed" else r["isCheerfulEligible"] is not False) for r in rows)
+    u.require(count >= 25, f"At least 25 eligible songs required in {mode} mode; got {count}")
     meta = u.parse_json(u.read_bytes(root / "data/metadata.json"), "metadata")
     u.require(isinstance(meta, dict) and isinstance(meta.get("updatedAt"), str),
               "metadata.json: missing updatedAt")
@@ -57,8 +57,8 @@ def manifest(root: Path, *, now=None):
     jackets = sorted({f'jackets/{r["jacket"]}.png' for r in rows})
     return [*WEB_FILES, "data/musics.json", "data/metadata.json", *jackets]
 
-def build(root: Path, out: Path, *, now=None):
-    files = manifest(root, now=now)
+def build(root: Path, out: Path, *, mode="confirmed", now=None):
+    files = manifest(root, mode=mode, now=now)
     out.mkdir(parents=True, exist_ok=False)
     try:
         for name in files:
@@ -73,13 +73,14 @@ def build(root: Path, out: Path, *, now=None):
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--mode", choices=["confirmed", "provisional"], default="confirmed", help="explicit release mode; development is never allowed")
     parser.add_argument("--output", type=Path, help="new output folder; omit to validate only")
     args = parser.parse_args()
     try:
         if args.output:
-            build(ROOT, args.output)
+            build(ROOT, args.output, mode=args.mode)
         else:
-            print(f"Release preflight OK: {len(manifest(ROOT))} files")
+            print(f"Release preflight OK: {len(manifest(ROOT, mode=args.mode))} files")
         return 0
     except (u.UpdateError, OSError, ValueError) as e:
         print(f"Release blocked: {e}", file=sys.stderr)

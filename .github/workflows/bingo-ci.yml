@@ -23,6 +23,7 @@ permissions:
 
 env:
   PYTHONUTF8: '1'
+  PAGES_RELEASE_MODE: ${{ vars.PAGES_RELEASE_MODE }}
 
 concurrency:
   group: bingo-release
@@ -83,12 +84,12 @@ jobs:
             echo "::error::Authorized MUSIC_SOURCE_URL must be configured."
             exit 1
           fi
-          python prepare_release.py
+          python prepare_release.py --mode "$PAGES_RELEASE_MODE"
       - name: Safe update and validation
         run: |
           python update_data.py --apply
           python update_data.py --check
-          python prepare_release.py
+          python prepare_release.py --mode "$PAGES_RELEASE_MODE"
       - name: Stage only validated release data
         shell: bash
         run: |
@@ -151,7 +152,7 @@ jobs:
             exit 1
           fi
       - name: Validate and build allowlisted website
-        run: python prepare_release.py --output _site
+        run: python prepare_release.py --mode "$PAGES_RELEASE_MODE" --output _site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

@@ -78,6 +78,7 @@ function initializeCommon() {
 
     setupTheme();
     setupConfiguredLinks();
+    setupReleaseNotes();
     setupCommonHeader();
 
     setupCommonFooter();
@@ -137,4 +138,18 @@ function setupMobileNav(){
         const a=document.createElement("a");a.href=url;a.textContent=text;if(current===page)a.setAttribute("aria-current","page");nav.append(a);
     }
     document.body.append(nav);
+}
+
+function setupReleaseNotes(){
+    const mode=window.BingoConfig?.eligibility;
+    const provisional=mode==="provisional";
+    const confirmed=mode==="confirmed";
+    const messages={
+        hero: provisional?"先行公開版・選曲対象は暫定":confirmed?"確認済み楽曲からカードを作成":"開発版・カード作成とプレイに対応",
+        announcement: provisional?"先行公開中です。チアフルライブの正式な抽選範囲は未確認のため、管理者の判断で対象外曲を除いた暫定候補を使用しています。今後、確認結果に応じて更新します。":confirmed?"確認済み楽曲のみ抽選します。新曲等の未確認楽曲は順次確認します。":"チアフルライブの正式な選曲対象は確認中です。",
+        faq: provisional?"先行公開版は管理者が対象外と判断した曲を除いた暫定候補を使います。実際のチアフルライブで選曲されない楽曲が含まれる可能性があります。確認結果に応じて更新します。":confirmed?"選曲対象と確認した楽曲のみ抽選します。未確認楽曲は抽選対象外です。":"開発版では対象未確認の楽曲も抽選されます。",
+        version: provisional?"0.9.0 先行公開版":confirmed?"0.9.0 確認済みモード":"0.9.0 公開準備"
+    };
+    document.querySelectorAll("[data-release-note]").forEach(el=>{const msg=messages[el.dataset.releaseNote];if(msg)el.textContent=msg;});
+    document.querySelectorAll(".support-footer p").forEach(el=>{if(el.textContent.trim()==="非公式ファン制作・開発版")el.textContent="非公式ファン制作";});
 }

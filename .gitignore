@@ -1,7 +1,12 @@
-# 公開利用の確認が完了するまで除外
-/data/
-/jackets/
+# 公開対象データのみ許可
+/data/*
+!/data/musics.json
+!/data/metadata.json
+
+# ジャケット画像
+/jackets/*
 *.png
+!/jackets/*.png
 
 # バックアップ
 /backups/
@@ -13,7 +18,8 @@ __pycache__/
 *.pyc
 .venv/
 
-# 開発環境
+# 開発環境・生成ファイル
+/_site/
 .vscode/
 .env
 .env.*
