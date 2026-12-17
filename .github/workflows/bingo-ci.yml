@@ -1,0 +1,173 @@
+name: ビンゴ テスト・更新・公開
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # Daily at 03:17 JST / 18:17 UTC.
+    - cron: '17 18 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 実行内容（公開準備中は test を選択）
+        type: choice
+        default: test
+        options:
+          - test
+          - notification-test
+          - update
+          - deploy
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUTF8: '1'
+
+concurrency:
+  group: bingo-release
+  cancel-in-progress: false
+
+jobs:
+  test:
+    if: github.event_name != 'schedule' || (vars.MUSIC_UPDATE_ENABLED == 'true' && vars.PAGES_RELEASE_ENABLED == 'true' && github.event.repository.private == false)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Python offline tests
+        run: python -m unittest discover -s tests -p 'test_*.py' -v
+      - name: JavaScript offline tests
+        run: node tests/smoke.cjs
+      - name: Intentional notification test
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'notification-test'
+        run: |
+          echo "::error::Intentional failure for checking GitHub notifications. No data changed."
+          exit 1
+
+  update:
+    needs: test
+    if: >-
+      vars.MUSIC_UPDATE_ENABLED == 'true' &&
+      vars.PAGES_RELEASE_ENABLED == 'true' &&
+      github.event.repository.private == false &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'update'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    outputs:
+      commit_sha: ${{ steps.commit.outputs.sha }}
+    env:
+      MUSIC_SOURCE_URL: ${{ vars.MUSIC_SOURCE_URL }}
+      JACKET_URL_TEMPLATE: ${{ vars.JACKET_URL_TEMPLATE }}
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Check release prerequisites
+        run: |
+          set -euo pipefail
+          if [[ -z "$MUSIC_SOURCE_URL" ]]; then
+            echo "::error::Authorized MUSIC_SOURCE_URL must be configured."
+            exit 1
+          fi
+          python prepare_release.py
+      - name: Safe update and validation
+        run: |
+          python update_data.py --apply
+          python update_data.py --check
+          python prepare_release.py
+      - name: Stage only validated release data
+        shell: bash
+        run: |
+          python - <<'PYCODE'
+          import json, subprocess
+          from pathlib import Path
+          rows = json.loads(Path("data/musics.json").read_text(encoding="utf-8-sig"))
+          files = ["data/musics.json", "data/metadata.json", *sorted({"jackets/" + r["jacket"] + ".png" for r in rows})]
+          subprocess.run(["git", "add", "--", *files], check=True)
+          tracked = set(subprocess.check_output(["git", "ls-files", "--"], text=True).splitlines())
+          if missing := set(files) - tracked:
+              raise SystemExit("Required files not staged: " + ", ".join(sorted(missing)))
+          PYCODE
+      - name: Commit validated files and record exact revision
+        id: commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git diff --cached --quiet; then
+            echo "No data changes."
+          else
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'Update music data'
+            git push origin "HEAD:refs/heads/$DEFAULT_BRANCH"
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: [test, update]
+    if: >-
+      !cancelled() && needs.test.result == 'success' &&
+      vars.PAGES_RELEASE_ENABLED == 'true' &&
+      github.event.repository.private == false &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      (needs.update.result == 'success' ||
+      (needs.update.result == 'skipped' && (github.event_name == 'push' ||
+      (github.event_name == 'workflow_dispatch' && inputs.mode == 'deploy'))))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.update.outputs.commit_sha || github.sha }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Reject stale releases
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          latest=$(git ls-remote origin "refs/heads/$DEFAULT_BRANCH" | cut -f1)
+          if [[ "$latest" != "$(git rev-parse HEAD)" ]]; then
+            echo "::error::Default branch has advanced; rerun from its latest revision."
+            exit 1
+          fi
+      - name: Validate and build allowlisted website
+        run: python prepare_release.py --output _site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    if: needs.build.result == 'success' && vars.PAGES_RELEASE_ENABLED == 'true' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
