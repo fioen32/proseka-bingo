@@ -160,8 +160,11 @@ jobs:
 
   deploy:
     needs: build
-    if: needs.build.result == 'success' && vars.PAGES_RELEASE_ENABLED == 'true' && github.event.repository.private == false
-    runs-on: ubuntu-latest
+        if: >-
+      !cancelled() &&
+      needs.build.result == 'success' &&
+      vars.PAGES_RELEASE_ENABLED == 'true' &&
+      github.event.repository.private == false
     timeout-minutes: 10
     permissions:
       pages: write
