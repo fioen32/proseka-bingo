@@ -1,0 +1,426 @@
+
+/* =========================
+   共通カラー設定
+========================= */
+
+:root {
+    --primary: #16a89e;
+    --primary-dark: #10867e;
+    --primary-light: #e8f7f5;
+
+    --background: #eef8f7;
+    --surface: #ffffff;
+
+    --text: #25363b;
+    --subtext: #718096;
+    --border: #e1e9e8;
+
+    --radius: 14px;
+    --shadow: 0 4px 18px rgba(30, 80, 75, 0.06);
+}
+
+
+/* =========================
+   ページ全体
+========================= */
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+}
+
+body {
+    margin: 0;
+    background: var(--background);
+    color: var(--text);
+
+    font-family:
+        "Noto Sans JP",
+        "Yu Gothic",
+        "Meiryo",
+        sans-serif;
+
+    line-height: 1.65;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+img {
+    max-width: 100%;
+}
+
+button,
+input,
+select {
+    font: inherit;
+}
+
+button,
+a,
+input,
+select {
+    -webkit-tap-highlight-color: transparent;
+}
+
+button {
+    touch-action: manipulation;
+    transition:
+        background-color 0.15s,
+        opacity 0.15s,
+        transform 0.15s;
+}
+
+button:not(:disabled):active {
+    transform: scale(0.98);
+}
+
+button:disabled {
+    cursor: not-allowed;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: 3px;
+}
+
+
+/* =========================
+   共通ヘッダー
+========================= */
+
+.site-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+
+    padding: 15px 24px;
+
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+}
+
+.site-logo {
+    color: var(--primary);
+    font-size: 22px;
+    font-weight: 800;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.header-label {
+    font-size: 11px;
+    color: var(--subtext);
+}
+
+
+/* =========================
+   共通フッター
+========================= */
+
+.site-footer {
+    padding: 28px 16px;
+    margin-top: 30px;
+
+    text-align: center;
+    font-size: 11px;
+    line-height: 1.8;
+    color: var(--subtext);
+}
+
+.site-footer a {
+    color: var(--primary);
+    text-decoration: none;
+}
+
+
+/* =========================
+   カードデザイン
+========================= */
+
+.selection-header,
+.result-header,
+.customize-panel,
+.preview-panel,
+.ranking-list-panel,
+.complete-area,
+.settings-card {
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+}
+
+.subtitle {
+    color: var(--primary);
+    font-weight: bold;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+}
+
+
+/* =========================
+   楽曲画像
+========================= */
+
+#music-grid img,
+#candidate-grid img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+}
+
+#music-grid > *,
+#candidate-grid > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+
+/* =========================
+   途中再開パネル
+========================= */
+
+.resume-panel {
+    margin: 18px auto;
+    padding: 20px;
+
+    max-width: 680px;
+
+    background: var(--surface);
+    border: 1px solid #bce3df;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+}
+
+.resume-panel h2 {
+    margin: 0 0 8px;
+    color: var(--primary-dark);
+    font-size: 18px;
+}
+
+.resume-panel p {
+    margin: 8px 0 14px;
+    color: var(--subtext);
+    font-size: 13px;
+}
+
+.resume-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.resume-button {
+    width: 100%;
+    min-height: 46px;
+
+    padding: 12px 16px;
+
+    border: 0;
+    border-radius: 10px;
+
+    background: var(--primary);
+    color: white;
+
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.resume-button.secondary {
+    background: var(--primary-light);
+    color: var(--primary-dark);
+}
+
+.resume-button.danger {
+    background: var(--surface);
+    border: 1px solid #ead0d0;
+    color: #b64c4c;
+}
+
+
+/* =========================
+   保存状態の表示
+========================= */
+
+.save-status {
+    margin: 10px 0;
+    text-align: center;
+    font-size: 11px;
+    color: var(--subtext);
+}
+
+
+/* =========================
+   PC用ホバー効果
+========================= */
+
+@media (hover: hover) {
+
+    .resume-button:not(:disabled):hover {
+        opacity: 0.85;
+    }
+
+    #music-grid button:hover {
+        border-color: var(--primary);
+    }
+
+}
+
+
+/* =========================
+   スマートフォン対応
+========================= */
+
+@media (max-width: 600px) {
+
+    .site-header {
+        padding: 12px 14px;
+    }
+
+    .site-logo {
+        font-size: 19px;
+    }
+
+    .header-label {
+        font-size: 10px;
+    }
+
+    main {
+        max-width: 100%;
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    h1 {
+        font-size: 23px;
+        line-height: 1.4;
+    }
+
+    h2 {
+        font-size: 18px;
+    }
+
+    #music-grid,
+    #candidate-grid {
+        grid-template-columns:
+            repeat(3, minmax(0, 1fr));
+
+        gap: 8px;
+    }
+
+    #music-grid button,
+    #candidate-grid > * {
+        min-width: 0;
+        padding: 4px;
+    }
+
+    #music-grid .music-title,
+    #candidate-grid .music-title {
+        font-size: 11px;
+        line-height: 1.4;
+    }
+
+    #music-grid .music-unit,
+    #candidate-grid .music-unit {
+        font-size: 9px;
+    }
+
+    .navigation button,
+    .selection-tools button,
+    .share-buttons button {
+        min-height: 44px;
+        font-size: 13px;
+    }
+
+    input[type="text"],
+    select {
+        font-size: 16px;
+    }
+
+    .resume-panel {
+        padding: 16px;
+    }
+
+    .site-footer {
+        font-size: 10px;
+    }
+
+}
+
+
+/* =========================
+   小型スマートフォン
+========================= */
+
+@media (max-width: 360px) {
+
+    #music-grid,
+    #candidate-grid {
+        gap: 5px;
+    }
+
+    .site-logo {
+        font-size: 17px;
+    }
+
+    .navigation button {
+        font-size: 11px;
+    }
+
+}
+
+
+/* =========================
+   アニメーション軽減設定
+========================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+    html {
+        scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+        transition: none !important;
+        animation: none !important;
+    }
+
+}
+
+
+.site-logo { white-space: normal; overflow-wrap: anywhere; }
+.header-label { flex-shrink: 0; }
+
+:root { color-scheme: light; --subtext:#52676c; }
+:root[data-theme="dark"] { color-scheme: dark; --primary:#48c9be; --primary-dark:#80ded5; --primary-light:#243e40; --background:#101d20; --surface:#1b2d30; --text:#edf6f5; --subtext:#aabfc1; --border:#385053; --shadow:none; }
+main { max-width:1100px; margin:auto; padding:20px; }
+.panel { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:20px; box-shadow:var(--shadow); }
+.btn { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:10px 16px; border:1px solid var(--border); border-radius:10px; background:var(--surface); color:var(--text); text-decoration:none; cursor:pointer; }
+.btn-primary { background:#10867e; color:white; border-color:transparent; }
+.btn:disabled { opacity:.5; }
+input,select,textarea { color:var(--text); background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:8px; }
+.bingo-grid { display:grid; grid-template-columns:repeat(var(--size,3),minmax(0,1fr)); gap:6px; }
+.bingo-cell { min-width:0; aspect-ratio:1; border:1px solid var(--border); border-radius:8px; overflow:hidden; background:var(--surface); color:var(--text); }
+.bingo-cell img { width:100%; height:100%; object-fit:cover; display:block; }
+@media(max-width:600px){ main { padding:12px; } .panel { padding:14px; } }
+
+/* Shared mobile navigation; reduced motion respects device preferences. */
+.mobile-nav{display:none}
+@media(max-width:600px){
+ body{padding-bottom:calc(65px + env(safe-area-inset-bottom))}
+ .mobile-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);padding:5px 4px calc(5px + env(safe-area-inset-bottom));z-index:10}
+ .mobile-nav a,.mobile-nav button{display:grid;place-items:center;min-height:48px;font-size:12px;color:var(--text);background:none;border:0;text-decoration:none}
+ .mobile-nav [aria-current]{color:var(--primary-dark);font-weight:bold}
+}
+@media(prefers-reduced-motion:no-preference){main{animation:page-in .16s ease-out}@keyframes page-in{from{opacity:.85}to{opacity:1}}}
