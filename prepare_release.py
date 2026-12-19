@@ -20,6 +20,13 @@ WEB_FILES = (
     "bingo.js", "archive.js", "image-link.js", "site-config.js",
     "guide.html", "faq.html", "about.html", "privacy.html", "contact.html",
     "updates.html", "support.css",
+    "challenge.html", "challenge-play.html", "challenge-stats.html", "challenge.css",
+    "challenge-analysis.js", "challenge-stats.js",
+    "challenge-result.html", "challenge-backup.html", "challenge-share.html",
+    "challenge-image.js", "challenge-transfer.js", "challenge-export-ui.js",
+    "challenge-result.js", "challenge-backup.js", "challenge-share.js", "challenge-export.css",
+    "challenge-state.js", "challenge-storage.js", "challenge-core.js",
+    "challenge-music.js", "challenge-manager.js", "challenge-play.js", "challenge-home.js", "challenge-link.js",
 )
 
 def manifest(root: Path, *, mode="confirmed", now=None):

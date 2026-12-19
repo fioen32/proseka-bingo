@@ -15,6 +15,11 @@ function songData(c,draft=false){
 function validate(c,draft=false){
     if(!obj(c)||!Session.validBoard(c,draft)||!str(c.id,200)||!c.id||!str(c.name)||!Array.isArray(c.locked)||new Set(c.locked).size!==c.locked.length||!c.locked.every(i=>Number.isInteger(i)&&Number.isInteger(c.cells[i])))fail();
     const ids=songData(c,draft);
+    if(c.selectionScope!=null){
+        const s=c.selectionScope;
+        if(!obj(s)||!["achieved","remaining"].includes(s.kind)||!str(s.name,160)||Array.from(s.name).length>80||!Array.isArray(s.ids)||s.ids.length>5000||
+        !s.ids.every(i=>Number.isSafeInteger(i)&&i>0)||new Set(s.ids).size!==s.ids.length||!ids.every(id=>s.ids.includes(id)))fail();
+    }
     if(c.filters!==undefined){
         const f=c.filters;
         if(!obj(f)||(f.units!==undefined&&(!Array.isArray(f.units)||f.units.length>7||!f.units.every(u=>str(u,100))))||(f.musicType!==undefined&&!["all","original","cover"].includes(f.musicType))||(f.years!=null&&(!Array.isArray(f.years)||f.years.length>100||!f.years.every(y=>/^\d{4}$/.test(String(y)))))||(f.query!==undefined&&!str(f.query,500)))fail();
@@ -57,16 +62,23 @@ function cleanSettings(s){
     }
     return {theme:s.theme,preferences};
 }
-function backup(){return {format:"proseka-bingo-backup",version:2,cards:BingoStorage.getCards(),drafts:Session.getDrafts(),settings:settings()};}
+function detached(card){
+    const c=structuredClone(card);
+    const detach=a=>{if(!a)return;delete a.challengeLink;for(const step of a.undo||[])delete step.linked;};
+    detach(c.attempt);for(const a of c.history||[])detach(a);
+    // Old or crafted backups cannot transplant an outbox or local-only association.
+    delete c.challengeLink;return c;
+}
+function backup(){return {format:"proseka-bingo-backup",version:2,cards:BingoStorage.getCards().map(detached),drafts:Session.getDrafts().map(detached),settings:settings()};}
 function parse(data){
     if(!obj(data)||![1,2].includes(data.version))fail();
-    if(data.format==="proseka-bingo-card")return {cards:[validate(data.card)],drafts:[]};
+    if(data.format==="proseka-bingo-card")return {cards:[detached(validate(data.card))],drafts:[]};
     if(data.format==="proseka-bingo-draft"){
-        const d={...validate(data.draft,true)};delete d.editOf;
+        const d=detached(validate(data.draft,true));delete d.editOf;
         return {cards:[],drafts:[d]};
     }
     if(data.format!=="proseka-bingo-backup"||!Array.isArray(data.cards))fail();
-    const cards=data.cards.map(c=>validate(c));
+    const cards=data.cards.map(c=>detached(validate(c)));
     const drafts=data.version===1?(data.draft==null?[]:[validate(data.draft,true)]):data.drafts;
     if(!Array.isArray(drafts)||cards.length+drafts.length>101)fail();
     drafts.forEach(d=>validate(d,true));
@@ -74,7 +86,7 @@ function parse(data){
     if(new Set(ids).size!==ids.length)fail();
     const cardIds=new Set(cards.map(c=>c.id)),edits=drafts.filter(d=>d.editOf);
     if(edits.some(d=>!cardIds.has(d.editOf))||new Set(edits.map(d=>d.editOf)).size!==edits.length)fail();
-    return {cards,drafts,...(data.settings!==undefined?{settings:cleanSettings(data.settings)}:{})};
+    return {cards,drafts:drafts.map(detached),...(data.settings!==undefined?{settings:cleanSettings(data.settings)}:{})};
 }
 function restore(data,{restoreSettings=false}={}){
     const incoming=parse(data),used=new Set([...BingoStorage.getCards(),...Session.getDrafts()].map(c=>c.id)),idMap=new Map();
@@ -92,5 +104,5 @@ function restore(data,{restoreSettings=false}={}){
     }
     return cards.length;
 }
-window.BingoArchive={validate,backup,parse,restore};
+window.BingoArchive={validate,backup,parse,restore,detached};
 })();

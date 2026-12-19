@@ -34,7 +34,7 @@ class ReleaseTest(unittest.TestCase):
         (self.root / "jackets/unused.png").write_bytes(png())
         p.build(self.root, self.out, now=NOW)
         self.assertEqual(
-            {str(x.relative_to(self.out)) for x in self.out.rglob("*") if x.is_file()},
+            {x.relative_to(self.out).as_posix() for x in self.out.rglob("*") if x.is_file()},
             set(self.validate()) | {".nojekyll"})
     def test_development_mode_blocked(self):
         (self.root / "site-config.js").write_text('eligibility: "development"')

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>マイチャレンジ | 楽曲ビンゴ feat. プロセカ</title>
+<link rel="stylesheet" href="common.css"><link rel="stylesheet" href="challenge.css">
+<script defer src="site-config.js"></script><script defer src="common.js"></script><script defer src="music.js"></script>
+<script defer src="challenge-state.js"></script><script defer src="challenge-storage.js"></script><script defer src="challenge-music.js"></script>
+<script defer src="challenge-core.js"></script><script defer src="challenge-manager.js"></script>
+</head>
+<body>
+<header class="site-header"><a class="site-logo" href="index.html">楽曲ビンゴ feat. プロセカ</a><select aria-label="テーマ" data-theme-select><option value="system">端末設定</option><option value="light">ライト</option><option value="dark">ダーク</option></select></header>
+<main class="challenge-main">
+<a href="index.html" class="ch-back">← ホーム</a>
+<div class="ch-heading"><div><h1>マイチャレンジ</h1><p class="ch-muted">チアフルライブの全曲達成を目指そう。</p></div><button id="new-challenge" class="btn btn-primary" disabled>＋ 新規作成</button></div>
+<div class="ch-home-actions"><a class="btn" href="challenge-backup.html">バックアップ・復元</a><a class="btn" href="challenge-share.html">共有進捗を開く</a></div>
+<p class="ch-muted" data-release-note="challenge">正式な選曲対象は確認中です。</p>
+<p id="challenge-status" class="ch-status" role="status" hidden></p>
+<section class="panel ch-overview" aria-label="保存状況">
+<div><span class="ch-muted">保存チャレンジ</span><strong class="ch-number" id="saved-count">— / 50件</strong></div>
+<div><span class="ch-muted">未終了チャレンジ</span><strong class="ch-number" id="active-count">—件</strong></div>
+</section>
+<form class="panel ch-filters" aria-label="チャレンジの絞り込み" onsubmit="return false">
+<label class="ch-search">チャレンジ名で検索<input id="query" type="search" placeholder="イベント名など" maxlength="80"></label>
+<label>状態<select id="filter"><option value="all">すべて</option><option value="playing">進行中</option><option value="ended">終了済み</option><option value="complete">全曲達成済み</option></select></label>
+<label>並べ替え<select id="sort"><option value="updatedAt">更新日時順</option><option value="createdAt">作成日時順</option><option value="rate">達成率順</option></select></label>
+<label class="ch-check"><input id="favorite-only" type="checkbox"> お気に入りのみ</label>
+</form>
+<section id="challenge-list" aria-label="チャレンジ一覧" class="ch-list" aria-busy="true"><p class="panel">保存データを読み込み中…</p></section>
+<p class="ch-muted ch-local">チャレンジの記録はこのブラウザに保存します。通常のビンゴカードとは別の保存枠です。ブラウザのサイトデータ削除で記録が消える場合があります。定期的にJSONバックアップを保存してください。</p>
+</main>
+<dialog id="new-dialog" class="ch-dialog" aria-labelledby="new-title">
+<form id="new-form">
+<h2 id="new-title">新しいチャレンジ</h2>
+<p id="catalog-status" class="ch-muted" role="status">選曲対象を確認中…</p>
+<p id="catalog-count" class="ch-number">—曲</p>
+<p id="catalog-date" class="ch-muted"></p>
+<label>チャレンジ名<input id="challenge-name" required maxlength="80" placeholder="例：チアフル復活記念"></label>
+<p class="ch-muted">開始時の選曲対象を保存します。検索条件による対象曲の限定はありません。</p>
+<p id="new-error" class="ch-status error" role="alert" hidden></p>
+<div class="ch-dialog-actions"><button type="button" class="btn" id="new-cancel">キャンセル</button><button type="submit" class="btn btn-primary" id="new-confirm" disabled>チャレンジを開始</button></div>
+</form>
+</dialog>
+<dialog id="action-dialog" class="ch-dialog" aria-labelledby="action-title">
+<form id="action-form">
+<h2 id="action-title"></h2><p id="action-message"></p>
+<label id="action-name-row" hidden>チャレンジ名<input id="action-name" maxlength="80"></label>
+<label id="copy-mode-row" class="ch-check" hidden><input type="checkbox" id="copy-history" checked> 達成状況とプレイ履歴も複製する</label>
+<p id="action-error" class="ch-status error" role="alert" hidden></p>
+<div class="ch-dialog-actions"><button id="action-cancel" type="button" class="btn">キャンセル</button><button id="action-confirm" type="submit" class="btn btn-primary">確定</button></div>
+</form>
+</dialog>
+<nav class="mobile-nav" aria-label="メインナビゲーション"><a href="index.html">ホーム</a><a href="create.html?new=1">ビンゴ作成</a><a href="history.html">マイビンゴ</a><a href="challenge.html" aria-current="page">チャレンジ</a></nav>
+</body></html>

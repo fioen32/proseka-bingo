@@ -23,6 +23,7 @@ function render(){
         for(const {c,d,s} of rows){
             const a=el("article");a.className="panel";
             a.append(el("h2",(c.favorite?"★ ":"")+c.name),el("p",`${c.size}×${c.size} ｜ ${d?(c.editOf?"編集中":"作成途中"):s.allComplete?"達成済み":"プレイ中"} ｜ 更新 ${fmt(c.updatedAt)}`));
+            if(!d&&c.attempt?.challengeLink?.pending)a.append(el("p","未解決の連携操作：プレイ画面で確認してください。"));
             if(!d){const p=el("progress");p.max=1;p.value=s.rate;a.append(p,el("p",`${s.achieved}/${s.total}曲・${Math.round(s.rate*100)}%・ビンゴ ${s.completed.length}`));}
             const buttons=el("div");buttons.className="actions";a.append(buttons);
             const id=encodeURIComponent(c.id);
@@ -34,7 +35,7 @@ function render(){
             action(buttons,c.favorite?"★ 解除":"☆ お気に入り",()=>update(c,d,{favorite:!c.favorite}));
             action(buttons,"名前変更",()=>{const n=prompt("カード名",c.name);if(n===null)return;if(!n.trim()||n.length>80)throw Error("カード名を1〜80文字で入力してください。");update(c,d,{name:n.trim()});});
             action(buttons,"複製",()=>{const copy={...structuredClone(c),id:Session.id(),revision:undefined,editOf:undefined,name:c.name.slice(0,73)+"（コピー）",createdAt:new Date().toISOString(),favorite:false};if(d)Session.saveDraft(copy);else BingoStorage.saveCard({...copy,attempt:Session.attempt(),history:[]});render();});
-            action(buttons,"JSON保存",()=>{if(d){const draft={...c};delete draft.editOf;download({format:"proseka-bingo-draft",version:2,draft},"bingo-draft.json");}else download({format:"proseka-bingo-card",version:2,card:c},"bingo-card.json");});
+            action(buttons,"JSON保存",()=>{if(d){const draft=BingoArchive.detached(c);delete draft.editOf;download({format:"proseka-bingo-draft",version:2,draft},"bingo-draft.json");}else download({format:"proseka-bingo-card",version:2,card:BingoArchive.detached(c)},"bingo-card.json");});
             action(buttons,"削除",()=>{if(confirm(d?"作成途中のカードを削除しますか？":"カードと挑戦履歴を削除しますか？（編集中の案があれば独立した下書きとして残します）")){if(d)BingoStorage.deleteDraft(c.id,c.revision);else BingoStorage.deleteCard(c.id,c.revision);render();}});
             if(!d){
                 const details=el("details");details.append(el("summary",`過去の挑戦 ${c.history.length}件`));

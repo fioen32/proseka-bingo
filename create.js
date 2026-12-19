@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id);
 const free=$("free"), preview=$("preview");
 let size=3,cells=[],locked=new Set(),pool=[],byId=new Map(),allMusic=[],target=null,limit=60;
 let swapping=false,source=null,dragSource=null;
-const past=[],future=[];let last=null,ready=false;let draftId=Session.id(), importedImageSettings, draftRevision, draftExists=false, editOf, draftCreatedAt, draftFavorite=false, draftSongs=new Map();
+const past=[],future=[];let last=null,ready=false;let draftId=Session.id(), importedImageSettings, draftRevision, draftExists=false, editOf, draftCreatedAt, draftFavorite=false, draftSongs=new Map(),selectionScope=null;
 function snapshot(){return {size,free:cells.includes("FREE"),cells:cells.slice(),locked:[...locked].sort((a,b)=>a-b)};}
 function historyUI(){ $("undo").disabled=!past.length;$("redo").disabled=!future.length;$("history-status").textContent=`取り消し：${past.length} / やり直し：${future.length}`; }
 function record(){const next=snapshot();if(last&&JSON.stringify(last)!==JSON.stringify(next)){past.push(last);if(past.length>50)past.shift();future.length=0;}last=next;historyUI();saveDraft();}
@@ -47,7 +47,7 @@ function render(){
  preview.replaceChildren(...cells.map((value,i)=>{
   const cell=document.createElement("div"); cell.className="bingo-cell preview-cell";
   const m=byId.get(value)||draftSongs.get(value);
-  if(Number.isInteger(value)&&!MusicData.eligible(byId.get(value)))cell.classList.add("ineligible-cell");
+  if(Number.isInteger(value)&&!ChallengeLink.accepts(byId.get(value),selectionScope))cell.classList.add("ineligible-cell");
   if(value==="FREE"){cell.classList.add("free");cell.textContent="FREE";}
   else if(value===null){cell.classList.add("empty");cell.textContent="＋ 未選択";}
   else if(!m){cell.classList.add("empty");cell.textContent="対象外・不明 ID "+value;}
@@ -80,6 +80,7 @@ function render(){
 function reset(){stopSwap();size=Number(document.querySelector('input[name="size"]:checked').value);cells=Bingo.create(size,free.checked);locked.clear();target=null;$("draw-status").textContent="";$("free-note").textContent=!free.checked?"すべてのマスに楽曲を配置します。":size===4?"中央4マスからランダムに1マスを選びます。":"中央のマスをFREEにします。";render();}
 document.querySelectorAll('input[name="size"],#free').forEach(input=>input.addEventListener("change",()=>{if(cells.some(Number.isInteger)&&!confirm("設定を変更すると配置済み楽曲が解除されます。変更しますか？")){syncSettings();return;}reset();}));
 function draw(all){
+ if(!ready)return;
  stopSwap();render();
  try {
   const base=all?cells.map((x,i)=>x==="FREE"||locked.has(i)?x:null):cells.slice();
@@ -93,12 +94,14 @@ $("draw").addEventListener("click",()=>draw(true));
 $("fill").addEventListener("click",()=>draw(false));
 $("clear-demo").addEventListener("click",()=>{if(locked.size&&!confirm("固定済み楽曲も含めて盤面を空にしますか？"))return;stopSwap();cells=cells.map(x=>x==="FREE"?x:null);locked.clear();target=null;$("draw-status").textContent="盤面を空にしました。";render();});
 function filters(){return {units:[...$("units").querySelectorAll("input:checked")].map(x=>x.value),musicType:$("music-type").value,years:$("year").value?[$("year").value]:null,query:$("query").value};}
-function updateFilters(){pool=MusicData.filter(allMusic,filters());limit=60;renderPicker();}
+function updateFilters(){pool=ready?MusicData.filter(ChallengeLink.restrict(allMusic,selectionScope),filters()):[];limit=60;renderPicker();}
 function renderPicker(){
  const used=new Set(cells.filter(Number.isInteger));
  const eligibilityMode=MusicData.eligibilityMode();
+ if(selectionScope){const scopePool=ChallengeLink.restrict(allMusic,selectionScope).filter(m=>MusicData.eligible(m));const required=cells.filter(x=>x!=="FREE").length;
+ $("scope-notice").hidden=false;$("scope-notice").textContent=selectionScope.name+" の"+(selectionScope.kind==="achieved"?"達成済み":"未達成")+"曲から作成：現在の選曲対象と共通 "+scopePool.length+"曲"+(scopePool.length<required?"。必要曲数に足りません。小さいサイズまたはFREEありに変更してください。候補外の曲は自動追加されません。":"。この候補内で選曲・抽選します。");}
  $("load-status").textContent=allMusic.length?`${eligibilityMode==="confirmed"?"確認済み抽選対象":eligibilityMode==="provisional"?"暫定抽選対象（正式な抽選範囲は未確認）":"仮の抽選対象（開発用）"}：${pool.length}曲`:$("load-status").textContent;
- $("draw").disabled=$("fill").disabled=!allMusic.length;
+ $("draw").disabled=$("fill").disabled=!ready||!allMusic.length;
  $("target").textContent=`抽選対象：${pool.length}曲 / 未配置の対象：${pool.filter(m=>!used.has(m.id)).length}曲`;
  $("pick-status").textContent=target===null?"楽曲を選ぶと最初の空きマスに配置します。":`${target+1}マス目を${cells[target]===null?"選択中":"変更中"}`;
  $("cancel-pick").hidden=target===null;
@@ -111,18 +114,25 @@ for(const u of MusicData.UNITS){const label=document.createElement("label"),inpu
 $("units").addEventListener("change",updateFilters);for(const id of ["music-type","year","sort"])$(id).addEventListener("change",updateFilters);$("query").addEventListener("input",updateFilters);
 $("reset-filter").addEventListener("click",()=>{$("units").querySelectorAll("input").forEach(x=>x.checked=true);$("music-type").value="all";$("year").value="";$("query").value="";updateFilters();saveDraft();});
 $("more").addEventListener("click",()=>{limit+=60;renderPicker();});
-function boardReady(){return !cells.includes(null)&&cells.every(x=>x==="FREE"||MusicData.eligible(byId.get(x)));}
-function saveDraft(){if(!ready)return;try{const saved=Session.saveDraft({id:draftId,revision:draftRevision,editOf,createdAt:draftCreatedAt,favorite:draftFavorite,imageSettings:importedImageSettings,name:$("card-name").value,size,cells:cells.slice(),locked:[...locked],filters:filters(),sort:$("sort").value,songs:cells.filter(Number.isInteger).map(id=>byId.get(id)||draftSongs.get(id)).filter(Boolean).map(m=>({id:m.id,title:m.title,reading:m.reading||"",unit:m.unit,jacket:m.jacket}))},{existing:draftExists});draftExists=true;draftRevision=saved.revision;draftCreatedAt=saved.createdAt;history.replaceState(null,"","create.html?id="+encodeURIComponent(draftId));$("save-status").textContent="自動保存済み";}catch(e){$("save-status").textContent="保存失敗："+e.message;$("finish").disabled=true;return;}$("finish").disabled=!boardReady();
-const invalid=cells.filter(x=>Number.isInteger(x)&&!MusicData.eligible(byId.get(x))).length;
+function boardReady(){return !cells.includes(null)&&cells.every(x=>x==="FREE"||ChallengeLink.accepts(byId.get(x),selectionScope));}
+function saveDraft(){if(!ready)return;if(!draftExists&&selectionScope&&selectionScope.ids.length<8){$("save-status").textContent="候補が8曲未満のため、完成可能なサイズがありません。チャレンジに戻って候補を見直してください。";$("finish").disabled=true;return;}try{const saved=Session.saveDraft({id:draftId,revision:draftRevision,editOf,selectionScope,createdAt:draftCreatedAt,favorite:draftFavorite,imageSettings:importedImageSettings,name:$("card-name").value,size,cells:cells.slice(),locked:[...locked],filters:filters(),sort:$("sort").value,songs:cells.filter(Number.isInteger).map(id=>byId.get(id)||draftSongs.get(id)).filter(Boolean).map(m=>({id:m.id,title:m.title,reading:m.reading||"",unit:m.unit,jacket:m.jacket}))},{existing:draftExists});draftExists=true;draftRevision=saved.revision;draftCreatedAt=saved.createdAt;history.replaceState(null,"","create.html?id="+encodeURIComponent(draftId));$("save-status").textContent="自動保存済み";}catch(e){$("save-status").textContent="保存失敗："+e.message;$("finish").disabled=true;return;}$("finish").disabled=!boardReady();
+const invalid=cells.filter(x=>Number.isInteger(x)&&!ChallengeLink.accepts(byId.get(x),selectionScope)).length;
 $("eligibility-warning").textContent=invalid?`対象外・不明の楽曲が${invalid}曲あります。固定を解除して変更または削除してください。`:"";}
 $("card-name").addEventListener("input",saveDraft);document.querySelector(".music-picker").addEventListener("change",saveDraft);$("query").addEventListener("input",saveDraft);
 $("finish").onclick=()=>{if($("finish").disabled)return;$("finish-title").textContent=$("card-name").value.trim()||"マイビンゴ";const b=$("finish-board");b.style.setProperty("--size",size);b.replaceChildren(...[...preview.children].map(c=>{const n=c.cloneNode(true);n.removeAttribute("tabindex");n.removeAttribute("role");return n;}));$("finish-status").textContent="";$("finish-dialog").showModal();};$("finish-close").onclick=()=>$("finish-dialog").close();
-$("start-play").onclick=()=>{try{if(!boardReady())throw Error("抽選対象外・未確認の曲を変更してください。");const card={id:draftId,imageSettings:importedImageSettings,name:$("card-name").value.trim()||"マイビンゴ",size,cells:cells.slice(),locked:[...locked],filters:filters(),songs:cells.filter(Number.isInteger).map(id=>byId.get(id)),createdAt:new Date().toISOString(),attempt:Session.attempt(),history:[]};if(editOf&&!confirm("編集を適用し、以前の挑戦を履歴に残して進捗をリセットしますか？"))return;const saved=BingoStorage.finishDraft(draftId,draftRevision,card);location.href="play.html?id="+encodeURIComponent(saved.id);}catch(e){$("finish-status").textContent=e.message;}};
+$("start-play").onclick=()=>{try{if(!boardReady())throw Error("抽選対象外・未確認の曲を変更してください。");const card={id:draftId,selectionScope,imageSettings:importedImageSettings,name:$("card-name").value.trim()||"マイビンゴ",size,cells:cells.slice(),locked:[...locked],filters:filters(),songs:cells.filter(Number.isInteger).map(id=>byId.get(id)),createdAt:new Date().toISOString(),attempt:Session.attempt(),history:[]};if(editOf&&!confirm("編集を適用し、以前の挑戦を履歴に残して進捗をリセットしますか？"))return;const saved=BingoStorage.finishDraft(draftId,draftRevision,card);location.href="play.html?id="+encodeURIComponent(saved.id);}catch(e){$("finish-status").textContent=e.message;}};
 reset();
-MusicData.load({includeUnavailable:true}).then(data=>{allMusic=data;byId=new Map(data.map(m=>[m.id,m]));for(const year of [...new Set(data.map(m=>String(m.publishedDate).slice(0,4)))].sort()){const option=document.createElement("option");option.value=year;option.textContent=year+"年";$("year").append(option);}const params=new URLSearchParams(location.search);const d=params.has("id")?Session.getDraft(params.get("id")):params.has("new")?null:Session.getDraft();
+MusicData.load({includeUnavailable:true}).then(async data=>{allMusic=data;byId=new Map(data.map(m=>[m.id,m]));for(const year of [...new Set(data.map(m=>String(m.publishedDate).slice(0,4)))].sort()){const option=document.createElement("option");option.value=year;option.textContent=year+"年";$("year").append(option);}const params=new URLSearchParams(location.search);const d=params.has("id")?Session.getDraft(params.get("id")):params.has("new")||params.has("challenge")?null:Session.getDraft();
 if(params.has("id")&&!d)throw Error("作成途中カードが見つかりません。マイビンゴを確認してください。");
-if(d){if(!Session.validBoard(d,true))throw Error("保存された盤面が不正です。");draftSongs=new Map((d.songs||[]).map(m=>[m.id,m]));draftId=d.id;draftRevision=d.revision;draftExists=true;editOf=d.editOf;draftCreatedAt=d.createdAt;draftFavorite=!!d.favorite;importedImageSettings=d.imageSettings;$("card-name").value=d.name||"マイビンゴ";size=d.size;cells=d.cells.slice();locked=new Set(d.locked||[]);$("units").querySelectorAll("input").forEach(x=>x.checked=(d.filters?.units||MusicData.UNITS.map(u=>u.name)).includes(x.value));$("music-type").value=d.filters?.musicType||"all";$("year").value=d.filters?.years?.[0]||"";$("query").value=d.filters?.query||"";$("sort").value=d.sort||"reading";syncSettings();}
+if(d){selectionScope=ChallengeLink.cleanScope(d.selectionScope);if(!Session.validBoard(d,true))throw Error("保存された盤面が不正です。");draftSongs=new Map((d.songs||[]).map(m=>[m.id,m]));draftId=d.id;draftRevision=d.revision;draftExists=true;editOf=d.editOf;draftCreatedAt=d.createdAt;draftFavorite=!!d.favorite;importedImageSettings=d.imageSettings;$("card-name").value=d.name||"マイビンゴ";size=d.size;cells=d.cells.slice();locked=new Set(d.locked||[]);$("units").querySelectorAll("input").forEach(x=>x.checked=(d.filters?.units||MusicData.UNITS.map(u=>u.name)).includes(x.value));$("music-type").value=d.filters?.musicType||"all";$("year").value=d.filters?.years?.[0]||"";$("query").value=d.filters?.query||"";$("sort").value=d.sort||"reading";syncSettings();}
 else if(BingoStorage.usedSlots()>=BingoStorage.LIMIT)throw Error("保存上限50件です。マイビンゴで不要なカードを削除してください。");
+if(!d&&params.has("challenge")){
+  if(!params.has("new")||!ChallengeState.validKey(params.get("challenge")))throw Error("チャレンジの指定が不正です。");
+  // The saved scope is an immutable snapshot; later challenge progress cannot silently expand it.
+  const bundle=await ChallengeStorage.get(params.get("challenge"));
+  selectionScope=ChallengeLink.makeScope(bundle,params.get("scope"),allMusic);
+  $("card-name").value=Array.from(bundle.record.name).slice(0,65).join("")+(selectionScope.kind==="achieved"?"（達成済み）":"（未達成）");
+ }
 if(editOf)$("edit-notice").hidden=false;
 past.length=0;future.length=0;last=snapshot();ready=true;updateFilters();render();}).catch(e=>{$("load-status").textContent=e.message||"楽曲データを読み込めませんでした。";$("save-status").textContent="保存できません。マイビンゴをご確認ください。";});
 })();

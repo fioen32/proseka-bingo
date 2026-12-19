@@ -52,26 +52,30 @@ function deleteDraft(id,revision){
     if(arguments.length>1)checkRevision(d,revision);
     persist({...old,drafts:old.drafts.filter(x=>x.id!==id)});
 }
+function guardPending(c){if(c?.attempt?.challengeLink?.pending)throw Error("未解決の連携操作があります。プレイ画面で再送・未連携確定を行ってください。");}
 function deleteCard(id,revision){
     const old=state(),c=old.cards.find(x=>x.id===id);
     if(!c)return;
     if(arguments.length>1)checkRevision(c,revision);
+    guardPending(c);
     // An unfinished edit remains as a standalone draft, rather than being lost.
     persist({cards:old.cards.filter(x=>x.id!==id),drafts:old.drafts.map(d=>d.editOf===id?{...d,editOf:undefined,revision:uid()}:d)});
 }
 function beginEdit(id){
     const old=state(),c=old.cards.find(x=>x.id===id);
     if(!c)throw Error("カードが見つかりません。");
+    guardPending(c);
     const existing=old.drafts.find(d=>d.editOf===id);
     if(existing)return existing;
     if((c.history||[]).length>=HISTORY_LIMIT)throw Error("挑戦履歴が100件あります。JSON保存後、不要な履歴を削除してください。");
-    return saveDraft({id:uid(),editOf:id,name:c.name,size:c.size,cells:c.cells.slice(),locked:[...(c.locked||[])],songs:c.songs,filters:c.filters||{},imageSettings:c.imageSettings});
+    return saveDraft({id:uid(),editOf:id,name:c.name,size:c.size,cells:c.cells.slice(),locked:[...(c.locked||[])],songs:c.songs,filters:c.filters||{},imageSettings:c.imageSettings,selectionScope:c.selectionScope});
 }
 function archivedAttempt(c){
     if((c.history||[]).length>=HISTORY_LIMIT)throw Error("挑戦履歴が100件あります。JSON保存後、不要な履歴を削除してください。");
-    return {...c.attempt,undo:[],board:{size:c.size,cells:c.cells.slice(),songs:c.songs}};
+    const {challengeLink,...attempt}=c.attempt;return {...attempt,undo:[],board:{size:c.size,cells:c.cells.slice(),songs:c.songs}};
 }
 function retry(c){
+    guardPending(c);
     return saveCard({...c,history:[...(c.history||[]),archivedAttempt(c)],attempt:Session.attempt()},{existing:true});
 }
 function finishDraft(draftId,revision,card){
@@ -79,12 +83,14 @@ function finishDraft(draftId,revision,card){
     if(!d)throw Error("作成途中カードが見つかりません。");
     checkRevision(d,revision);
     if(!Session.validBoard(card))throw Error("完成前の盤面が不正です。");
-    let saved={...card,id:d.id,favorite:!!d.favorite,createdAt:d.createdAt||stamp(),updatedAt:stamp(),revision:uid(),attempt:Session.attempt(),history:[]};
+    if(d.selectionScope&&(!Array.isArray(d.selectionScope.ids)||card.cells.some(mid=>Number.isInteger(mid)&&!d.selectionScope.ids.includes(mid))))throw Error("保存した選曲候補の範囲外です。");
+    let saved={...card,...(d.selectionScope?{selectionScope:d.selectionScope}:{}),id:d.id,favorite:!!d.favorite,createdAt:d.createdAt||stamp(),updatedAt:stamp(),revision:uid(),attempt:Session.attempt(),history:[]};
     const cards=old.cards.slice();
     if(d.editOf){
         const i=cards.findIndex(c=>c.id===d.editOf);
         if(i<0)throw Error("編集元カードが見つかりません。");
         const c=cards[i];
+        guardPending(c);
         // Store each historical attempt with its own board, including legacy attempts.
         const previous=(c.history||[]).map(h=>h.board?h:{...h,board:{size:c.size,cells:c.cells.slice(),songs:c.songs}});
         saved={...c,...saved,id:c.id,createdAt:c.createdAt||saved.createdAt,favorite:!!c.favorite,history:[...previous,archivedAttempt(c)]};

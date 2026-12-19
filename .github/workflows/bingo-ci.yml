@@ -46,6 +46,12 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_*.py' -v
       - name: JavaScript offline tests
         run: node tests/smoke.cjs
+      - name: Challenge domain tests
+        run: |
+          node tests/challenge-smoke.cjs
+          node tests/challenge-storage-smoke.cjs
+          node tests/challenge-transfer-smoke.cjs
+          node tests/challenge-link-smoke.cjs
       - name: Intentional notification test
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'notification-test'
         run: |

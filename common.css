@@ -424,3 +424,5 @@ input,select,textarea { color:var(--text); background:var(--surface); border:1px
  .mobile-nav [aria-current]{color:var(--primary-dark);font-weight:bold}
 }
 @media(prefers-reduced-motion:no-preference){main{animation:page-in .16s ease-out}@keyframes page-in{from{opacity:.85}to{opacity:1}}}
+
+@media(max-width:600px){.mobile-nav.mobile-nav-wide{grid-template-columns:repeat(5,minmax(0,1fr))}.mobile-nav.mobile-nav-wide a{font-size:11px;overflow-wrap:anywhere}}

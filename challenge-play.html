@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>全曲チャレンジ | 楽曲ビンゴ feat. プロセカ</title>
+<link rel="stylesheet" href="common.css"><link rel="stylesheet" href="challenge.css">
+<script defer src="site-config.js"></script><script defer src="common.js"></script><script defer src="music.js"></script>
+<script defer src="challenge-state.js"></script><script defer src="challenge-storage.js"></script>
+<script defer src="challenge-music.js"></script><script defer src="challenge-core.js"></script><script defer src="challenge-play.js"></script>
+</head>
+<body class="ch-play-body">
+<header class="site-header"><a class="site-logo" href="index.html">楽曲ビンゴ feat. プロセカ</a><select aria-label="テーマ" data-theme-select><option value="system">端末設定</option><option value="light">ライト</option><option value="dark">ダーク</option></select></header>
+<main class="challenge-main ch-play">
+<a href="challenge.html" class="ch-back">← マイチャレンジ</a>
+<section id="challenge-overview" class="panel ch-play-heading" hidden>
+<div class="ch-card-header"><span id="state-label" class="ch-badge"></span><span class="ch-muted" id="mode-label"></span></div>
+<h1 id="challenge-title"></h1>
+<details class="ch-overview-details">
+<summary>チャレンジ情報・終了設定</summary>
+<dl class="ch-details"><dt>開始日時</dt><dd id="started"></dd><dt>終了日時</dt><dd id="ended"></dd><dt>全曲初達成</dt><dd id="completed"></dd><dt>経過時間</dt><dd id="elapsed"></dd><dt>最終記録保存</dt><dd id="updated"></dd></dl>
+<div class="ch-inline-actions"><button class="btn" id="finish" disabled>チャレンジを終了</button><button class="btn" id="fullscreen" type="button">全画面表示</button></div>
+</details>
+<div class="ch-stats-links" aria-label="記録・管理"><a class="btn" id="bingo-remaining" href="create.html?new=1">未達成曲でビンゴ</a><a class="btn" id="bingo-achieved" href="create.html?new=1">達成済み曲でビンゴ</a><a class="btn" id="image-link" href="challenge-result.html">画像・共有</a><a class="btn" data-stats-tab="stats" href="challenge-stats.html">詳細統計</a><a class="btn" data-stats-tab="history" href="challenge-stats.html?tab=history">履歴</a><a class="btn" data-stats-tab="badges" href="challenge-stats.html?tab=badges">バッジ</a><a class="btn" data-stats-tab="compare" href="challenge-stats.html?tab=compare">比較</a><a class="btn" data-stats-tab="catalog" href="challenge-stats.html?tab=catalog">対象曲管理</a></div>
+<p id="new-catalog-notice" class="ch-muted" hidden></p>
+<label class="ch-check ch-muted"><input id="play-celebrate" type="checkbox" checked> 達成演出</label>
+</section>
+<section id="live-score" class="panel ch-live-score" aria-label="現在の達成状況" hidden>
+<div class="ch-card-numbers"><strong id="achieved"></strong><strong id="rate"></strong></div>
+<div id="progress"></div>
+<div class="ch-live-numbers"><span>総プレイ <b id="plays"></b></span><span>残り <b id="remaining"></b></span><span>本日新規 <b id="today"></b></span></div>
+<p id="next-milestone" class="ch-muted"></p><p id="play-lock-message" class="ch-play-lock" hidden></p>
+</section>
+<section id="challenge-targets" class="panel" hidden>
+<div class="ch-section-header"><h2>対象楽曲</h2><div class="ch-view-switch" role="group" aria-label="一覧表示形式"><button id="grid-view" class="btn" type="button" aria-pressed="true">グリッド</button><button id="list-view" class="btn" type="button" aria-pressed="false">リスト</button></div></div>
+<div class="ch-search-line"><form id="play-search-form"><label for="play-query" class="ch-muted">楽曲検索</label><div class="ch-search-controls"><input id="play-query" type="search" autocomplete="off" maxlength="120" placeholder="楽曲名・読み仮名・作詞者・作曲者"><button type="submit" class="btn">検索</button><button id="clear-query" type="button" class="btn" aria-label="検索欄をクリア">×</button></div></form></div>
+<details id="play-filters" class="ch-play-filters">
+<summary>絞り込み・並べ替え <span id="filter-indicator"></span></summary>
+<div class="ch-filter-grid">
+<label>ユニット<select id="play-unit"><option value="all">すべて</option></select></label>
+<label>楽曲種類<select id="play-type"><option value="all">すべて</option><option value="original">書き下ろし</option><option value="cover">既存曲</option></select></label>
+<label>実装年<select id="play-year"><option value="all">すべて</option></select></label>
+<label>達成状況<select id="play-achievement"><option value="all">すべて</option><option value="unachieved">未達成のみ</option><option value="achieved">達成済みのみ</option></select></label>
+<label>並べ替え<select id="play-order"><option value="date">実装順</option><option value="reading">五十音順</option><option value="unit">ユニット順</option><option value="achievement">達成日時順（新しい順）</option></select></label>
+<label class="ch-check"><input type="checkbox" id="play-unplayed"> 未達成を優先</label>
+</div>
+<button id="reset-filters" type="button" class="btn">絞り込みを解除</button>
+<button id="unachieved-shortcut" type="button" class="btn">未達成曲へ</button>
+</details>
+<div class="ch-search-memory" id="search-memory" hidden><div class="ch-section-header"><h3>検索履歴</h3><button type="button" class="ch-text-button" id="clear-search-history">消去</button></div><div id="search-history" class="ch-chip-row"></div></div>
+<div id="recent-section" class="ch-search-memory" hidden><h3>最近のプレイ</h3><div id="recent-plays" class="ch-chip-row"></div></div>
+<p class="ch-muted ch-play-instructions">未達成の曲をタップすると初達成。2回目以降は「＋1回」。達成済みの曲をタップすると達成解除（プレイ回数は残ります）。</p>
+<p id="target-count" class="ch-muted" role="status"></p>
+<div id="target-preview" class="ch-songs" aria-label="対象楽曲一覧"></div>
+<p id="no-targets" class="ch-empty ch-muted" hidden>条件に一致する楽曲がありません。</p>
+<button id="more-targets" class="btn ch-more" type="button">さらに表示</button>
+</section>
+</main>
+<div class="ch-play-dock" id="play-dock">
+<p id="challenge-status" role="status" aria-live="polite" class="ch-status">読み込み中…</p>
+<div class="ch-play-tools">
+<button type="button" class="btn btn-primary" id="search-open" disabled>検索</button>
+<button type="button" class="btn" id="outside" disabled>対象外曲 +1</button>
+<button type="button" class="btn" id="undo" disabled>取り消し</button>
+<button type="button" class="btn" id="lock" aria-pressed="false" disabled>ロック</button>
+</div>
+</div>
+<nav class="mobile-nav" aria-label="メインナビゲーション"><a href="index.html">ホーム</a><a href="create.html?new=1">ビンゴ作成</a><a href="history.html">マイビンゴ</a><a href="challenge.html" aria-current="page">チャレンジ</a></nav>
+</body></html>
