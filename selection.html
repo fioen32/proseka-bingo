@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ja">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>マイセレクション | 楽曲ビンゴ feat. プロセカ</title>
+<link rel="stylesheet" href="common.css"><link rel="stylesheet" href="selection.css">
+<script defer src="site-config.js"></script><script defer src="common.js"></script><script defer src="music.js"></script><script defer src="challenge-state.js"></script><script defer src="challenge-music.js"></script>
+<script defer src="selection-state.js"></script><script defer src="selection-catalog.js"></script><script defer src="selection-storage.js"></script><script defer src="selection-core.js"></script><script defer src="bingo.js"></script><script defer src="storage.js"></script><script defer src="session.js"></script><script defer src="challenge-storage.js"></script><script defer src="selection-link.js"></script><script defer src="selection-manager.js"></script>
+</head>
+<body>
+<header class="site-header"><a class="site-logo" href="index.html">楽曲ビンゴ feat. プロセカ</a><select aria-label="テーマ" data-theme-select><option value="system">端末設定</option><option value="light">ライト</option><option value="dark">ダーク</option></select></header>
+<main class="ms-main">
+<a href="index.html" class="ms-back">← ホーム</a>
+<div class="ms-heading"><div><h1>マイセレクション</h1><p class="ms-muted">お気に入りの楽曲を集めよう。</p></div><button class="btn btn-primary" id="new-selection" disabled>＋ 新規作成</button><a href="selection-compare.html" class="btn">セレクション比較</a><a class="btn" href="selection-backup.html">バックアップ・復元</a><a class="btn" href="selection-share.html">共有セレクションを開く</a></div>
+<section class="panel ms-overview ms-manager-overview" aria-label="セレクション保存状況"><div><span class="ms-muted">保存セレクション</span><strong id="saved-count">— / 50件</strong></div><div><span class="ms-muted">作成途中</span><strong id="draft-count">—件</strong></div><div><span class="ms-muted">完成済み</span><strong id="completed-count">—件</strong></div></section>
+<p id="manager-status" class="ms-status" role="status" hidden></p>
+<section class="panel ms-filters" aria-label="一覧の絞り込み">
+<label>名前で検索<input id="query" type="search" maxlength="80" placeholder="例：推し曲"></label>
+<label>状態<select id="filter"><option value="all">すべて</option><option value="draft">作成途中</option><option value="completed">完成済み</option></select></label>
+<label>並べ替え<select id="sort"><option value="updatedAt">更新日時順</option><option value="createdAt">作成日時順</option><option value="selected">選択曲数順</option></select></label>
+<label class="ms-check"><input type="checkbox" id="favorite-only"> お気に入りのみ</label>
+</section>
+<section id="selection-list" aria-label="セレクション一覧" aria-busy="true" class="ms-list"><p class="panel">保存データを読み込み中…</p></section>
+<p class="ms-muted">このブラウザ内に、ビンゴ・全曲チャレンジとは別に最大50件保存します。定期的にJSONバックアップを保存してください。</p>
+</main>
+<dialog class="ms-dialog" id="new-dialog" aria-labelledby="new-title">
+<form id="new-form">
+<h2 id="new-title">新しいセレクション</h2>
+<p class="ms-muted" id="selection-source-note" hidden role="status"></p><p class="ms-muted" id="catalog-status" role="status">楽曲データ確認中…</p>
+<p class="ms-muted" id="catalog-date"></p>
+<label>セレクション名<input id="selection-name" required maxlength="80" placeholder="例：チアフル用推し曲"></label>
+<fieldset><legend>選曲モード</legend><div class="ms-mode-grid">
+<label class="ms-option"><input type="radio" name="mode" value="easy" checked><span><strong>かんたん</strong><small>一覧で自由に選ぶ</small></span></label>
+<label class="ms-option"><input type="radio" name="mode" value="deep"><span><strong>じっくり</strong><small>9曲ずつ絞り込む</small></span></label>
+</div></fieldset>
+<label id="order-row" hidden>出題順<select id="round-order"><option value="random">ランダム</option><option value="unit">ユニット順</option><option value="date">実装順</option></select></label>
+<fieldset><legend>対象ユニット</legend><div class="ms-tools"><button class="btn" type="button" id="units-all">すべて選択</button><button class="btn" type="button" id="units-none">全解除</button></div><div id="unit-list" class="ms-options"></div></fieldset>
+<label>楽曲種類<select id="music-type"><option value="all">すべて</option><option value="original">書き下ろし</option><option value="cover">既存曲</option></select></label>
+<fieldset><legend>実装年</legend><div class="ms-tools"><button class="btn" type="button" id="years-all">すべて選択</button><button class="btn" type="button" id="years-none">全解除</button></div><div id="year-list" class="ms-options ms-years"></div></fieldset>
+<div class="ms-target-count" aria-live="polite"><span>対象楽曲数</span><strong id="target-count">—曲</strong></div>
+<label>目標曲数<select id="goal-kind"><option value="bingo">ビンゴ必要曲数</option><option value="custom">自由指定</option></select></label>
+<div id="bingo-options" class="ms-two"><label>サイズ<select id="bingo-size"><option value="3">3×3</option><option value="4">4×4</option><option value="5">5×5</option></select></label><label class="ms-check"><input id="bingo-free" type="checkbox" checked> FREEあり</label></div>
+<label id="custom-row" hidden>曲数<input id="custom-goal" type="number" min="1" step="1" value="9" inputmode="numeric"></label>
+<p id="goal-note" class="ms-muted" role="status"></p>
+<p id="new-error" class="ms-status ms-error" role="alert" hidden></p>
+<div class="ms-actions"><button id="new-cancel" class="btn" type="button">キャンセル</button><button id="new-confirm" class="btn btn-primary" type="submit" disabled>作成する</button></div>
+</form></dialog>
+<dialog class="ms-dialog" id="action-dialog" aria-labelledby="action-title"><form id="action-form"><h2 id="action-title"></h2><p id="action-message"></p><label id="action-name-row" hidden>セレクション名<input id="action-name" maxlength="80"></label><p id="action-error" class="ms-status ms-error" role="alert" hidden></p><div class="ms-actions"><button class="btn" id="action-cancel" type="button">キャンセル</button><button class="btn btn-primary" id="action-confirm" type="submit">確定</button></div></form></dialog>
+<nav class="mobile-nav" aria-label="メインナビゲーション"><a href="index.html">ホーム</a><a href="history.html">ビンゴ</a><a href="challenge.html">全曲挑戦</a><a href="selection.html" aria-current="page">推し曲</a></nav>
+</body></html>

@@ -159,6 +159,7 @@ try{
     $("undo").onclick=undo;
     $("lock").onclick=()=>{if(busy)return;locked=!locked;$("lock").setAttribute("aria-pressed",String(locked));$("lock").textContent=locked?"ロック解除":"操作ロック";render();};
     $("retry").onclick=()=>run(async()=>{if(!confirm("現在の挑戦を履歴に残して再挑戦しますか？連携はOFFになります。"))return;card=BingoStorage.retry(card);linkBundle=null;celebrationText="";clearTimeout(celebrationTimer);linkStatus("");});
+    $("selection-from-bingo").href="selection.html?new=1&bingo="+encodeURIComponent(card.id);
     $("edit-card").onclick=()=>run(async()=>{if(!confirm("編集後に適用すると進捗がリセットされます。元の挑戦は履歴に残ります。編集しますか？"))return;const d=BingoStorage.beginEdit(card.id);location.href="create.html?id="+encodeURIComponent(d.id);});
     $("fullscreen").onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{status("この端末では全画面表示を利用できません。");}};
     try{const prefs=BingoStorage.getPreferences();if(typeof prefs.playTitles==="boolean")$("titles").checked=prefs.playTitles;if(typeof prefs.playUnits==="boolean")$("units").checked=prefs.playUnits;}catch{}

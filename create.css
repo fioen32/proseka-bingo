@@ -29,3 +29,15 @@
 #preview .swap-source,#preview .drop-target{outline:3px solid #e6a23c;outline-offset:-3px} #swap-mode[aria-pressed="true"]{background:var(--primary-dark);color:white} #swap-status{font-size:13px;color:var(--subtext)} .preview-cell[draggable="true"]{cursor:grab}
 
 .ineligible-cell{outline:3px solid #dc8730;outline-offset:-3px}
+
+/* Candidate scope controls stay within narrow screens, including long saved names. */
+#source-panel{margin:12px 0 16px;min-width:0}
+#source-panel h2{margin:0 0 10px;font-size:1.1rem}
+#source-panel label{display:grid;gap:4px;margin:8px 0;min-width:0}
+#source-panel input,#source-panel select{display:block;width:100%;max-width:100%;min-width:0;min-height:44px;font-size:16px}
+#source-panel button{min-height:44px}
+#scope-notice,#source-status{overflow-wrap:anywhere}
+#scope-notice{padding:10px;background:var(--background);border-radius:8px}
+#scope-tools{border-top:1px solid var(--border);padding-top:10px}
+#scope-tools details{margin-top:10px}
+#scope-tools details summary{cursor:pointer}

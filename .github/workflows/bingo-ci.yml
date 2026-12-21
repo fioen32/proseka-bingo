@@ -2,7 +2,7 @@ name: ビンゴ テスト・更新・公開
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/music-selection]
   schedule:
     # Daily at 03:17 JST / 18:17 UTC.
     - cron: '17 18 * * *'
@@ -26,7 +26,7 @@ env:
   PAGES_RELEASE_MODE: ${{ vars.PAGES_RELEASE_MODE }}
 
 concurrency:
-  group: bingo-release
+  group: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && 'bingo-release' || format('bingo-test-{0}', github.ref) }}
   cancel-in-progress: false
 
 jobs:
@@ -52,6 +52,17 @@ jobs:
           node tests/challenge-storage-smoke.cjs
           node tests/challenge-transfer-smoke.cjs
           node tests/challenge-link-smoke.cjs
+      - name: Music selection foundation tests
+        run: |
+          node tests/selection-smoke.cjs
+          node tests/selection-storage-smoke.cjs
+          node tests/selection-action-smoke.cjs
+          node tests/selection-round-smoke.cjs
+          node tests/selection-result-smoke.cjs
+          node tests/selection-transfer-smoke.cjs
+          node tests/selection-link-smoke.cjs
+      - name: Shared home and navigation tests
+        run: node tests/home-ui-smoke.cjs
       - name: Intentional notification test
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'notification-test'
         run: |
@@ -166,7 +177,7 @@ jobs:
 
   deploy:
     needs: build
-    if: ${{ !cancelled() && needs.build.result == 'success' && vars.PAGES_RELEASE_ENABLED == 'true' && github.event.repository.private == false }}
+    if: ${{ !cancelled() && needs.build.result == 'success' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && vars.PAGES_RELEASE_ENABLED == 'true' && github.event.repository.private == false }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

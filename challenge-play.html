@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="common.css"><link rel="stylesheet" href="challenge.css">
 <script defer src="site-config.js"></script><script defer src="common.js"></script><script defer src="music.js"></script>
 <script defer src="challenge-state.js"></script><script defer src="challenge-storage.js"></script>
-<script defer src="challenge-music.js"></script><script defer src="challenge-core.js"></script><script defer src="challenge-play.js"></script>
+<script defer src="challenge-music.js"></script><script defer src="challenge-core.js"></script><script defer src="selection-state.js"></script><script defer src="selection-storage.js"></script><script defer src="selection-link.js"></script><script defer src="challenge-play.js"></script>
 </head>
 <body class="ch-play-body">
 <header class="site-header"><a class="site-logo" href="index.html">楽曲ビンゴ feat. プロセカ</a><select aria-label="テーマ" data-theme-select><option value="system">端末設定</option><option value="light">ライト</option><option value="dark">ダーク</option></select></header>
@@ -20,7 +20,7 @@
 <dl class="ch-details"><dt>開始日時</dt><dd id="started"></dd><dt>終了日時</dt><dd id="ended"></dd><dt>全曲初達成</dt><dd id="completed"></dd><dt>経過時間</dt><dd id="elapsed"></dd><dt>最終記録保存</dt><dd id="updated"></dd></dl>
 <div class="ch-inline-actions"><button class="btn" id="finish" disabled>チャレンジを終了</button><button class="btn" id="fullscreen" type="button">全画面表示</button></div>
 </details>
-<div class="ch-stats-links" aria-label="記録・管理"><a class="btn" id="bingo-remaining" href="create.html?new=1">未達成曲でビンゴ</a><a class="btn" id="bingo-achieved" href="create.html?new=1">達成済み曲でビンゴ</a><a class="btn" id="image-link" href="challenge-result.html">画像・共有</a><a class="btn" data-stats-tab="stats" href="challenge-stats.html">詳細統計</a><a class="btn" data-stats-tab="history" href="challenge-stats.html?tab=history">履歴</a><a class="btn" data-stats-tab="badges" href="challenge-stats.html?tab=badges">バッジ</a><a class="btn" data-stats-tab="compare" href="challenge-stats.html?tab=compare">比較</a><a class="btn" data-stats-tab="catalog" href="challenge-stats.html?tab=catalog">対象曲管理</a></div>
+<div class="ch-stats-links" aria-label="記録・管理"><a class="btn" id="bingo-remaining" href="create.html?new=1">未達成曲でビンゴ</a><a class="btn" id="bingo-achieved" href="create.html?new=1">達成済み曲でビンゴ</a><a class="btn" id="selection-remaining" href="selection.html">未達成曲で推し曲作成</a><a class="btn" id="selection-achieved" href="selection.html">達成済み曲で推し曲作成</a><a class="btn" id="image-link" href="challenge-result.html">画像・共有</a><a class="btn" data-stats-tab="stats" href="challenge-stats.html">詳細統計</a><a class="btn" data-stats-tab="history" href="challenge-stats.html?tab=history">履歴</a><a class="btn" data-stats-tab="badges" href="challenge-stats.html?tab=badges">バッジ</a><a class="btn" data-stats-tab="compare" href="challenge-stats.html?tab=compare">比較</a><a class="btn" data-stats-tab="catalog" href="challenge-stats.html?tab=catalog">対象曲管理</a></div>
 <p id="new-catalog-notice" class="ch-muted" hidden></p>
 <label class="ch-check ch-muted"><input id="play-celebrate" type="checkbox" checked> 達成演出</label>
 </section>
@@ -43,6 +43,7 @@
 <label>並べ替え<select id="play-order"><option value="date">実装順</option><option value="reading">五十音順</option><option value="unit">ユニット順</option><option value="achievement">達成日時順（新しい順）</option></select></label>
 <label class="ch-check"><input type="checkbox" id="play-unplayed"> 未達成を優先</label>
 </div>
+<div class="ch-filter-grid"><label>推し曲の表示<select id="favorite-selection"><option value="">表示しない</option></select></label><label><input type="checkbox" id="favorite-only-songs" disabled> 推し曲だけ表示する</label></div><p id="favorite-status" class="ch-muted" role="status"></p>
 <button id="reset-filters" type="button" class="btn">絞り込みを解除</button>
 <button id="unachieved-shortcut" type="button" class="btn">未達成曲へ</button>
 </details>

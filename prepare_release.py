@@ -27,6 +27,14 @@ WEB_FILES = (
     "challenge-result.js", "challenge-backup.js", "challenge-share.js", "challenge-export.css",
     "challenge-state.js", "challenge-storage.js", "challenge-core.js",
     "challenge-music.js", "challenge-manager.js", "challenge-play.js", "challenge-home.js", "challenge-link.js",
+    "selection.html", "selection-edit.html", "selection.css",
+    "selection-state.js", "selection-catalog.js", "selection-storage.js", "selection-link.js",
+    "selection-core.js", "selection-manager.js", "selection-edit.js", "selection-home.js",
+    "selection-result.html", "selection-result.js", "selection-result-ui.js",
+    "selection-compare.html", "selection-compare.js",
+    "selection-export.html", "selection-export.js", "selection-export.css",
+    "selection-image.js", "selection-render.js", "selection-transfer.js",
+    "selection-share.html", "selection-share.js", "selection-backup.html", "selection-backup.js",
 )
 
 def manifest(root: Path, *, mode="confirmed", now=None):

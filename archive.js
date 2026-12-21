@@ -17,7 +17,7 @@ function validate(c,draft=false){
     const ids=songData(c,draft);
     if(c.selectionScope!=null){
         const s=c.selectionScope;
-        if(!obj(s)||!["achieved","remaining"].includes(s.kind)||!str(s.name,160)||Array.from(s.name).length>80||!Array.isArray(s.ids)||s.ids.length>5000||
+        if(!obj(s)||!["achieved","remaining","selection","combined"].includes(s.kind)||!str(s.name,160)||Array.from(s.name).length>80||!Array.isArray(s.ids)||s.ids.length>5000||
         !s.ids.every(i=>Number.isSafeInteger(i)&&i>0)||new Set(s.ids).size!==s.ids.length||!ids.every(id=>s.ids.includes(id)))fail();
     }
     if(c.filters!==undefined){

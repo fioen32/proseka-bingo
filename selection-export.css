@@ -1,0 +1,23 @@
+.ms-export {max-width:1100px}
+.ms-export-settings {display:grid;gap:12px}
+.ms-export-settings label,.ms-transfer-page label {display:grid;gap:5px}
+.ms-export-settings label input,.ms-export-settings select,.ms-transfer-page textarea,.ms-transfer-page select {width:100%;min-width:0}
+.ms-export-settings .ms-options label {display:flex;align-items:center}
+.ms-export-settings fieldset {min-width:0}
+.ms-export-preview {min-width:0;align-self:start}
+.ms-export-preview canvas {display:block;width:100%;height:auto;background:var(--surface,#fff);border:1px solid var(--border,#d5e4e1);border-radius:12px}
+.ms-export-columns {display:grid;gap:16px;align-items:start}
+.ms-export-tools {display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.ms-export-tools > * {flex:1 1 120px;text-align:center}
+.ms-transfer-page textarea {resize:vertical;min-height:72px;overflow-wrap:anywhere}
+.ms-transfer-page .ms-song-grid {margin-top:12px}
+.ms-transfer-page .panel {overflow-wrap:anywhere}
+.ms-export-color input {min-height:44px}
+.ms-export-pagination {display:flex;align-items:center;justify-content:center;gap:12px;margin:12px 0}
+.ms-export-preview .ms-muted {text-align:center}
+@media(min-width:860px){.ms-export-columns {grid-template-columns:minmax(0,1fr) minmax(300px,.95fr)}.ms-export-preview {position:sticky;top:12px}}
+.ms-transfer-page textarea {display:block;padding:9px 11px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);font:inherit;margin:4px 0 8px}
+.ms-export-settings fieldset {border:1px solid var(--border);border-radius:10px;padding:10px;margin:0}
+.ms-export-settings legend {font-weight:600;font-size:13px}
+.ms-export-settings .ms-options label:has(input:disabled) {opacity:.6;cursor:default}
+@media(max-width:600px){.ms-transfer-page textarea {font-size:16px}.ms-export .panel{padding:14px}.ms-export-settings .ms-option{min-width:0;padding:8px}}

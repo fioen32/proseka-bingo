@@ -147,7 +147,7 @@
     .ch-register-btn{font-size:10px;min-height:44px}
 }
 @media(max-width:600px){
-    .ch-play-body{--play-nav-height:calc(59px + env(safe-area-inset-bottom));--play-dock-height:70px;padding-bottom:calc(210px + env(safe-area-inset-bottom))}
+    .ch-play-body{--play-nav-height:var(--site-nav-offset);--play-dock-height:70px;padding-bottom:calc(var(--site-nav-offset) + 151px)}
     .ch-play-dock{padding:6px 8px}
     .ch-play-tools .btn{font-size:11px}
     .ch-play .panel{min-width:0}
