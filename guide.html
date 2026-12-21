@@ -1,4 +1,7 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>使い方 | 楽曲ビンゴ</title><link rel="stylesheet" href="common.css"><link rel="stylesheet" href="support.css"><script defer src="common.js"></script></head><body><header class="site-header"><a class="site-logo" href="index.html">楽曲ビンゴ feat. プロセカ</a><label>テーマ <select data-theme-select><option value="system">端末設定</option><option value="light">ライト</option><option value="dark">ダーク</option></select></label></header><main class="support-main"><a href="index.html">← ホーム</a><article class="panel"><h1>使い方</h1><h2>カードを作る</h2><p>サイズとFREEを設定し、ユニット・種類・年・検索条件を選びます。ランダム抽選または手動配置で全マスを埋め、必要に応じて固定・交換します。完成前にプレビューを確認してください。</p><h2>プレイする</h2><p>実際に遊んだ楽曲をタップまたは検索して達成にします。再タップで解除できます。縦横斜めの成立とリーチは自動判定され、全楽曲達成まで続けられます。FREEは達成率に含みません。</p><h2>画像・共有</h2><p>画像作成画面でテーマや表示項目を選びPNGを保存します。共有画面ではカードURL・進捗URL・コードを発行できます。対応端末では画像作成画面からPNGを直接共有できます。非対応端末やXには保存した画像を手動で添付してください。</p><h2>保存と再開</h2><p>マイビンゴからカードを再開できます。ブラウザのデータ削除に備えてJSONバックアップを保存してください。共通テーマ・プレイ表示設定も復元できます。作成途中カードも個別にJSON保存できます。完成・作成途中を合わせて50件まで保存できます。プレイ開始後のカード編集は、適用時に現在の挑戦を履歴に残して進捗をリセットします。編集を中断しても元カードは変わりません。</p>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>使い方 | 楽曲ビンゴ</title><link rel="stylesheet" href="common.css"><link rel="stylesheet" href="support.css"><script defer src="site-config.js"></script><script defer src="common.js"></script></head><body><header class="site-header"><a class="site-logo" href="index.html">楽曲ビンゴ feat. プロセカ</a><label>テーマ <select data-theme-select><option value="system">端末設定</option><option value="light">ライト</option><option value="dark">ダーク</option></select></label></header><main class="support-main"><a href="index.html">← ホーム</a><article class="panel"><h1>使い方</h1>
+<p>ホームから3つのモードを選べます。どのモードもゲームのプレイ結果を自動取得するものではありません。</p>
+<nav class="support-toc" aria-label="使い方の目次"><a href="#bingo-guide">楽曲ビンゴ</a><a href="#challenge-guide">全曲チャレンジ</a><a href="#selection-guide">推し曲セレクション</a><a href="#keyboard-guide">キーボード操作</a><a href="#backup-guide">保存と復元</a></nav>
+<h2 id="bingo-guide">楽曲ビンゴ</h2><h2>カードを作る</h2><p>サイズとFREEを設定し、ユニット・種類・年・検索条件を選びます。ランダム抽選または手動配置で全マスを埋め、必要に応じて固定・交換します。完成前にプレビューを確認してください。</p><h2>プレイする</h2><p>実際に遊んだ楽曲をタップまたは検索して達成にします。再タップで解除できます。縦横斜めの成立とリーチは自動判定され、全楽曲達成まで続けられます。FREEは達成率に含みません。</p><h2>画像・共有</h2><p>画像作成画面でテーマや表示項目を選びPNGを保存します。共有画面ではカードURL・進捗URL・コードを発行できます。対応端末では画像作成画面からPNGを直接共有できます。非対応端末やXには保存した画像を手動で添付してください。</p><h2>保存と再開</h2><p>マイビンゴからカードを再開できます。ブラウザのデータ削除に備えてJSONバックアップを保存してください。共通テーマ・プレイ表示設定も復元できます。作成途中カードも個別にJSON保存できます。完成・作成途中を合わせて50件まで保存できます。プレイ開始後のカード編集は、適用時に現在の挑戦を履歴に残して進捗をリセットします。編集を中断しても元カードは変わりません。</p>
 <section aria-labelledby="challenge-guide">
 <h2 id="challenge-guide">全曲チャレンジ</h2>
 <p>チアフルライブで何種類の楽曲に出会えたか、プレイの回数と一緒に記録できます。<a href="challenge.html?new=1">チャレンジを作成</a>し、イベント名など好きな名前を付けて開始します。対象は開始時点の選曲候補全曲です。</p>
@@ -13,5 +16,42 @@
 <h3>保存とバックアップ</h3>
 <p>チャレンジは通常のビンゴとは別に最大50件保存できます。<a href="challenge-backup.html">バックアップ・復元</a>で全件または個別のJSONを保存してください。復元は新しい件として追加されます。ビンゴのバックアップだけではチャレンジの記録は復元できません。</p>
 <p><a href="challenge.html">マイチャレンジを開く</a></p>
+</section>
+<section aria-labelledby="selection-guide">
+<h2 id="selection-guide">推し曲セレクション</h2>
+<p><a href="selection.html?new=1">新しいセレクション</a>で名前・選曲対象・目標曲数・モードを決めます。順位は付けません。対象曲はサイトの現在の選曲候補から選びます（<span data-release-note="hero">選曲対象は確認中</span>）。</p>
+<h3>かんたんモード：一覧から選ぶ</h3>
+<p>楽曲名、読み仮名、作詞者・作曲者を検索し、ジャケットをタップして選択・解除します。ユニット・種類・実装年で絞り込めます。保留や固定も可能です。表示を切り替えても選曲内容は変わりません。一括操作は表示された検索結果全体の対象を確認してから実行します。</p>
+<h3>じっくりモード：9曲ずつ絞る</h3>
+<ol><li>ランダム・ユニット順・実装順から出題順を決めます。</li><li>好きな曲をタップで選択し、迷う曲は保留ボタンを使います。何も選ばず次に進むと未確認曲は除外されます（保留曲は維持）。固定曲は次の出題から免除されます。</li><li>全ページ終了後に選択・保留・除外を確認します。候補が目標の2倍以下、または絞り込みが進まない場合は最終調整へ移ります。</li><li>途中終了、かんたんモードへの切替、前ページへの移動、除外曲の敗者復活もできます。</li></ol>
+<h3>最終選曲・結果・比較</h3>
+<p>選択・保留・除外の一覧を確認し、固定曲を守りながら追加・削除、目標数変更、候補のランダム抽選ができます。目標未満でも1曲以上なら完成できます。目標超過時は曲を減らすか目標曲数を変更してください。完成後も上書き・別名保存による再編集が可能です。<a href="selection-compare.html">セレクション比較</a>では共通曲・それぞれにだけ含まれる曲、一致率、内訳を確認できます。</p>
+<h3>画像・共有</h3>
+<p>完成結果の画像作成から、ジャケット一覧・曲名付き・ユニット別・統計サマリーを選べます。タイトル、背景、表示順、表示項目、縦横比を調整し、高解像度PNGを保存してください。曲数が多い場合は自動で分割されます。各ページを保存できます。共有URLやPS1コードは完成時の選曲結果のコピーです。長すぎる場合はコードかJSONを利用してください。Xでは必要に応じて画像を手動添付します。</p>
+<h3>他の機能との連携</h3>
+<ul><li>完成セレクションから直接ビンゴを作成できます。必要曲数より多ければ抽選・手動配置、少なければサイズ変更や候補追加ができます。対象外曲は新規ビンゴ候補に入りません。</li><li>ビンゴ作成画面で保存済みセレクションを読み込むこともできます。候補制限を広げる場合は確認して変更してください。</li><li>ビンゴの盤面や全曲チャレンジの達成済み・未達成曲からセレクションを作成できます。チャレンジには推し曲マークや推し曲のみの絞り込みもあります。</li><li>連携して作成したデータは独立しています。元セレクションを変更しても作成済みカードには反映されません。推し曲マークは達成記録・プレイ回数を変更しません。</li></ul>
+<p><a href="selection.html">マイセレクションを開く</a></p>
+</section>
+<section aria-labelledby="keyboard-guide">
+<h2 id="keyboard-guide">キーボード操作</h2>
+<p>入力欄やダイアログ内では通常の文字入力・操作を優先します。MacではCtrlの代わりにCommandを使用できます。</p>
+<div class="support-table"><table><thead><tr><th scope="col">画面</th><th scope="col">キー</th><th scope="col">操作</th></tr></thead><tbody>
+<tr><td>共通</td><td>Tab / Shift+Tab</td><td>リンク・ボタンを移動</td></tr>
+<tr><td>ビンゴ作成</td><td>Ctrl+Z / Ctrl+Y または Ctrl+Shift+Z</td><td>取り消し／やり直し</td></tr>
+<tr><td>ビンゴ作成</td><td>Enter / スペース</td><td>フォーカスしたマスの操作</td></tr>
+<tr><td>全曲チャレンジ</td><td>/</td><td>楽曲検索に移動</td></tr>
+<tr><td>全曲チャレンジ</td><td>Ctrl+Z</td><td>直前の記録の取り消し</td></tr>
+<tr><td>推し曲選曲</td><td>/</td><td>楽曲検索に移動</td></tr>
+<tr><td>推し曲選曲</td><td>Ctrl+Z / Ctrl+Y または Ctrl+Shift+Z</td><td>取り消し／やり直し</td></tr>
+<tr><td>じっくり出題中</td><td>1〜9</td><td>表示位置に対応する曲の選択・解除</td></tr>
+<tr><td>じっくり出題中</td><td>← / →</td><td>前ページ／次ページ</td></tr>
+</tbody></table></div>
+<p>各画面の操作ボタンも同様に利用できます。</p>
+</section>
+<section aria-labelledby="backup-guide">
+<h2 id="backup-guide">保存・バックアップ・復元</h2>
+<p>3つのモードはそれぞれ最大50件、別々の保存領域を使用します。別端末や別ブラウザへの自動同期はありません。サイトのデータ削除やブラウザ変更に備えて、各モードのJSONを保存してください。共有コードは履歴や途中作業を含む完全バックアップの代用ではありません。復元は原則として別件追加です。上限を超える場合はまずバックアップを確認し、不要なデータだけ手動削除してください。</p>
+<ul><li><a href="history.html">マイビンゴ</a>のバックアップ</li><li><a href="challenge-backup.html">全曲チャレンジのバックアップ・復元</a></li><li><a href="selection-backup.html">推し曲セレクションのバックアップ・復元</a></li></ul>
+<p>localhostと公開サイトは別の保存領域です。非常に大きなバックアップは個別ファイルに分けて保存してください。</p>
 </section>
 </article><footer class="support-footer" aria-label="サイト情報"><a href="guide.html">使い方</a> <a href="faq.html">よくある質問</a> <a href="about.html">サイトについて</a> <a href="privacy.html">プライバシーポリシー</a> <a href="updates.html">更新履歴・お知らせ</a> <a href="contact.html">お問い合わせ</a><p>非公式ファン制作</p></footer></main></body></html>

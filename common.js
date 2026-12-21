@@ -35,38 +35,31 @@ function setupCommonHeader() {
 // =========================
 
 function setupCommonFooter() {
-
-    if (document.querySelector(".site-footer")) {
+    if (document.querySelector(".site-footer")) return;
+    // Keep the user's existing support links and rights text on support pages.
+    const support = document.querySelector(".support-footer");
+    if (support) {
+        support.classList.add("site-footer");
+        if (!support.textContent.includes("関係ありません")) {
+            const note=document.createElement("p");
+            note.textContent="本サイトは非公式ファンサイトです。ゲーム運営会社および権利者とは関係ありません。";
+            support.append(note);
+        }
         return;
     }
-
-    const footer =
-        document.createElement("footer");
-
-    footer.className = "site-footer";
-
-    footer.innerHTML = `
-        <p>
-            楽曲ビンゴ feat. プロセカ
-        </p>
-
-        <p>
-            本サイトは非公式ファンサイトです。<br>
-            ゲーム運営会社および権利者とは
-            関係ありません。
-        </p>
-
-        <p>
-            <a href="./index.html">
-                トップページ
-            </a>
-        </p>
-    `;
-
-    const existing = document.querySelector("body > footer");
-    if (existing) existing.replaceWith(footer);
-    else document.body.appendChild(footer);
-
+    const footer=document.createElement("footer");
+    footer.className="site-footer";
+    footer.setAttribute("aria-label","サイト情報");
+    const links=document.createElement("div");
+    links.className="common-footer-links";
+    for(const [label,url] of [["使い方","guide.html"],["よくある質問","faq.html"],["サイトについて","about.html"],["プライバシーポリシー","privacy.html"],["更新履歴・お知らせ","updates.html"],["お問い合わせ","contact.html"]]){
+        const a=document.createElement("a");a.href=url;a.textContent=label;links.append(a);
+    }
+    const note=document.createElement("p");
+    note.textContent="非公式ファン制作・ゲーム運営会社や権利者とは関係ありません。";
+    footer.append(links,note);
+    const existing=document.querySelector("body > footer");
+    if(existing)existing.replaceWith(footer);else document.body.append(footer);
 }
 
 
@@ -110,6 +103,7 @@ function setupTheme() {
     if(select) select.addEventListener("change",()=>{ mode=select.value; try{localStorage.setItem(key,mode);}catch{} apply(); });
     function reloadTheme(){try{mode=localStorage.getItem(key)||"system";}catch{mode="system";}if(!["system","light","dark"].includes(mode))mode="system";apply();}
     window.addEventListener("bingo-settings-restored",reloadTheme);
+    window.addEventListener("pageshow",reloadTheme);
     window.addEventListener("storage",e=>{if(e.key===key||e.key===null)reloadTheme();});
     if(media.addEventListener)media.addEventListener("change",apply);else media.addListener(apply);
     apply();
@@ -129,15 +123,35 @@ function setupConfiguredLinks() {
 }
 
 function setupMobileNav(){
-    if(document.querySelector(".mobile-nav"))return;
+    // Normalize every legacy navigation without touching the actual page content.
+    const current=location.pathname.split("/").pop()||"index.html";
+    const modes=[
+        {text:"ホーム",url:"index.html",pages:["index.html","guide.html","faq.html","about.html","privacy.html","updates.html","contact.html"]},
+        {text:"ビンゴ",url:"history.html",pages:["create.html","history.html","play.html","result.html","share.html"]},
+        {text:"全曲挑戦",url:"challenge.html",pages:["challenge.html","challenge-play.html","challenge-stats.html","challenge-result.html","challenge-share.html","challenge-backup.html"]},
+        {text:"推し曲",url:"selection.html",pages:["selection.html","selection-edit.html","selection-result.html","selection-compare.html","selection-export.html","selection-share.html","selection-backup.html"]}
+    ];
     const nav=document.createElement("nav");
-    nav.className="mobile-nav mobile-nav-wide";
+    nav.className="mobile-nav mode-navigation";
     nav.setAttribute("aria-label","メインナビゲーション");
-    const current=location.pathname.split("/").pop();
-    for(const [text,url,page] of [["ホーム","index.html","index.html"],["作成","create.html?new=1","create.html"],["マイビンゴ","history.html","history.html"],["共有","index.html#share","share.html"],["チャレンジ","challenge.html","challenge.html"]]){
-        const a=document.createElement("a");a.href=url;a.textContent=text;if(current===page)a.setAttribute("aria-current","page");nav.append(a);
+    for(const mode of modes){
+        const a=document.createElement("a");a.href=mode.url;a.textContent=mode.text;
+        if(mode.pages.includes(current))a.setAttribute("aria-current",current===mode.url?"page":"location");
+        nav.append(a);
     }
-    document.body.append(nav);
+    document.querySelectorAll(".mobile-nav").forEach(old=>old.remove());
+    const header=document.querySelector(".site-header");
+    if(header){const theme=header.querySelector("label,select");header.insertBefore(nav,theme||null);}
+    else document.body.append(nav);
+
+    // A keyboard user can bypass the common header on every page.
+    const main=document.querySelector("main");
+    if(main&&!document.querySelector(".skip-link")){
+        if(!main.id)main.id="main-content";
+        if(!main.hasAttribute("tabindex"))main.tabIndex=-1;
+        const skip=document.createElement("a");skip.className="skip-link";skip.href="#"+encodeURIComponent(main.id);skip.textContent="本文へ移動";
+        document.body.prepend(skip);
+    }
 }
 
 function setupReleaseNotes(){
@@ -145,7 +159,7 @@ function setupReleaseNotes(){
     const provisional=mode==="provisional";
     const confirmed=mode==="confirmed";
     const messages={
-        hero: provisional?"先行公開版・選曲対象は暫定":confirmed?"確認済み楽曲からカードを作成":"開発版・カード作成とプレイに対応",
+        hero: provisional?"先行公開版・選曲対象は暫定":confirmed?"確認済みの選曲対象を使用":"開発版・選曲対象は確認中",
         announcement: provisional?"先行公開中です。チアフルライブの正式な抽選範囲は未確認のため、管理者の判断で対象外曲を除いた暫定候補を使用しています。今後、確認結果に応じて更新します。":confirmed?"確認済み楽曲のみ抽選します。新曲等の未確認楽曲は順次確認します。":"チアフルライブの正式な選曲対象は確認中です。",
         faq: provisional?"先行公開版は管理者が対象外と判断した曲を除いた暫定候補を使います。実際のチアフルライブで選曲されない楽曲が含まれる可能性があります。確認結果に応じて更新します。":confirmed?"選曲対象と確認した楽曲のみ抽選します。未確認楽曲は抽選対象外です。":"開発版では対象未確認の楽曲も抽選されます。",
         challenge: provisional?"選曲対象は暫定です。実際のチアフルライブで選曲されない曲が含まれる可能性があります。":confirmed?"新規チャレンジは確認済みの選曲対象から開始します。":"開発用の選曲対象を使用しています。",

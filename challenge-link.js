@@ -5,7 +5,7 @@ const fail=m=>{throw Error(m);};
 const positive=x=>Number.isSafeInteger(x)&&x>0;
 function cleanScope(scope){
     if(scope==null)return null;
-    if(!scope||!["achieved","remaining"].includes(scope.kind)||typeof scope.name!=="string"||Array.from(scope.name).length>80||
+    if(!scope||!["achieved","remaining","selection","combined"].includes(scope.kind)||typeof scope.name!=="string"||Array.from(scope.name).length>80||
        !Array.isArray(scope.ids)||scope.ids.length>5000||!scope.ids.every(positive)||new Set(scope.ids).size!==scope.ids.length)fail("選曲候補の情報が不正です。");
     return {kind:scope.kind,name:scope.name,ids:scope.ids.slice().sort((a,b)=>a-b)};
 }

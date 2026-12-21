@@ -84,7 +84,7 @@ function finishDraft(draftId,revision,card){
     checkRevision(d,revision);
     if(!Session.validBoard(card))throw Error("完成前の盤面が不正です。");
     if(d.selectionScope&&(!Array.isArray(d.selectionScope.ids)||card.cells.some(mid=>Number.isInteger(mid)&&!d.selectionScope.ids.includes(mid))))throw Error("保存した選曲候補の範囲外です。");
-    let saved={...card,...(d.selectionScope?{selectionScope:d.selectionScope}:{}),id:d.id,favorite:!!d.favorite,createdAt:d.createdAt||stamp(),updatedAt:stamp(),revision:uid(),attempt:Session.attempt(),history:[]};
+    let saved={...card,selectionScope:d.selectionScope??null,id:d.id,favorite:!!d.favorite,createdAt:d.createdAt||stamp(),updatedAt:stamp(),revision:uid(),attempt:Session.attempt(),history:[]};
     const cards=old.cards.slice();
     if(d.editOf){
         const i=cards.findIndex(c=>c.id===d.editOf);
@@ -96,6 +96,7 @@ function finishDraft(draftId,revision,card){
         saved={...c,...saved,id:c.id,createdAt:c.createdAt||saved.createdAt,favorite:!!c.favorite,history:[...previous,archivedAttempt(c)]};
         cards[i]=saved;
     }else cards.push(saved);
+    if(saved.selectionScope===null)delete saved.selectionScope;
     const next={cards,drafts:old.drafts.filter(x=>x.id!==draftId)};
     ensureCapacity(old,next);persist(next);return saved;
 }

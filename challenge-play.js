@@ -5,6 +5,7 @@ const id=new URLSearchParams(location.search).get("id");
 const batch=24;
 let bundle=null,prefs=S.playPreferences(),initialized=false,limit=batch,busy=false,generation=0,statusTimer=null,ready=false;
 let preferencesVersion=0,pendingPreferences=0,celebrationTimer=null;
+let favoriteIds=null,favoriteKey=null,favoriteGeneration=0;
 const titleFor=mid=>bundle?.targets.find(t=>t.id===mid)?.title||"対象外楽曲";
 const isMarked=mid=>!!bundle&&Object.hasOwn(bundle.summary.marks,String(mid));
 const canRecord=()=>ready&&bundle&&!bundle.record.endedAt&&!prefs.locked&&!busy;
@@ -46,6 +47,7 @@ function renderScore(){
     $("next-milestone").textContent=next?"次の記念達成：あと "+next.count+"曲（"+next.label+"）":c.total&&c.achieved===c.total?"全曲達成！":"";
     $("image-link").href="challenge-result.html?id="+encodeURIComponent(id);
     for(const kind of ["remaining","achieved"])$("bingo-"+kind).href="create.html?new=1&challenge="+encodeURIComponent(id)+"&scope="+kind;
+    for(const kind of ["remaining","achieved"])$("selection-"+kind).href="selection.html?new=1&challenge="+encodeURIComponent(id)+"&scope="+kind;
     for(const link of document.querySelectorAll("[data-stats-tab]"))link.href="challenge-stats.html?id="+encodeURIComponent(id)+"&tab="+link.dataset.statsTab;
     $("finish").textContent=r.endedAt?"チャレンジを再開":"チャレンジを終了";updateTime();
     $("challenge-overview").hidden=false;$("live-score").hidden=false;$("challenge-targets").hidden=false;
@@ -66,7 +68,7 @@ function fillControls(){
     $("grid-view").setAttribute("aria-pressed",String(prefs.view==="grid"));$("list-view").setAttribute("aria-pressed",String(prefs.view==="list"));
 }
 function updateFilterIndicator(){
-    const n=[prefs.unit,prefs.type,prefs.year,prefs.achievement].filter(x=>x!=="all").length+Number(prefs.unplayedFirst);
+    const n=[prefs.unit,prefs.type,prefs.year,prefs.achievement].filter(x=>x!=="all").length+Number(prefs.unplayedFirst)+Number(prefs.selectionOnly&&!!favoriteIds);
     $("filter-indicator").textContent=n?"（"+n+"件適用）":"";
 }
 function savePrefs(){
@@ -123,6 +125,7 @@ function songItem(song){
     img.addEventListener("error",()=>{img.remove();art.append(el("span","画像なし"));},{once:true});art.append(img);
     if(marked)art.append(el("span","✓","ch-mark"));
     const copy=el("div",undefined,"ch-song-copy");copy.append(el("strong",song.title),el("span",song.unit,"ch-muted"),el("span",marked?"✓ 達成済み":"未達成","ch-achievement-label"));
+    if(favoriteKey===prefs.selectionId&&favoriteIds?.has(mid))copy.append(el("span","★ 推し曲","ch-achievement-label"));
     card.append(art,copy);
     card.onclick=()=>{if(!canRecord())return;if(isMarked(mid)){
         if(confirm("「"+song.title+"」の達成を解除しますか？ プレイ回数・出現回数は残ります。"))mutate("clearMark",mid);
@@ -136,7 +139,8 @@ function songItem(song){
 function renderList(){
     if(!bundle)return;
     const grid=$("target-preview"),active=document.activeElement?.dataset?.focus;
-    const rows=S.filterTargets(bundle.targets,bundle.summary,prefs);
+    let rows=S.filterTargets(bundle.targets,bundle.summary,prefs);
+    if(prefs.selectionOnly&&favoriteKey===prefs.selectionId&&favoriteIds)rows=rows.filter(t=>favoriteIds.has(t.id));
     grid.className="ch-songs"+(prefs.view==="list"?" ch-song-list":"");
     grid.replaceChildren(...rows.slice(0,limit).map(songItem));
     $("target-count").textContent=Math.min(limit,rows.length)+" / "+rows.length+"曲を表示（全対象 "+bundle.record.counts.total+"曲）";
@@ -161,6 +165,7 @@ async function load(markOpened=false,clearMessage=true){
             if(oldTargetKey!==bundle.targets.filter(t=>!t.removedAt).map(t=>t.id).join(",")){setupFilters();fillControls();checkUpdates();}
         }
         render();
+        if(favoriteKey!==prefs.selectionId||markOpened)refreshFavorites();
         if(clearMessage)notify("");
         return true;
     }catch(error){
@@ -245,10 +250,38 @@ $("clear-search-history").onclick=()=>changePrefs({searchHistory:[]},{reset:fals
 for(const [element,key] of [["play-unit","unit"],["play-type","type"],["play-year","year"],["play-achievement","achievement"],["play-order","order"]])$(element).onchange=e=>changePrefs({[key]:e.target.value});
 $("play-unplayed").onchange=e=>changePrefs({unplayedFirst:e.target.checked});
 $("play-celebrate").onchange=e=>changePrefs({celebrate:e.target.checked},{reset:false});
-$("unachieved-shortcut").onclick=()=>{changePrefs({query:"",unit:"all",type:"all",year:"all",achievement:"unachieved"},{sync:true});$("target-preview").scrollIntoView({block:"start"});};
+$("unachieved-shortcut").onclick=()=>{changePrefs({query:"",unit:"all",type:"all",year:"all",achievement:"unachieved",selectionOnly:false},{sync:true});$("favorite-only-songs").checked=false;$("target-preview").scrollIntoView({block:"start"});};
 $("grid-view").onclick=()=>changePrefs({view:"grid"},{reset:false,sync:true});
 $("list-view").onclick=()=>changePrefs({view:"list"},{reset:false,sync:true});
-$("reset-filters").onclick=()=>changePrefs({query:"",unit:"all",type:"all",year:"all",achievement:"all",order:"date",unplayedFirst:false},{sync:true});
+$("reset-filters").onclick=()=>{changePrefs({query:"",unit:"all",type:"all",year:"all",achievement:"all",order:"date",unplayedFirst:false,selectionOnly:false},{sync:true});$("favorite-only-songs").checked=false;};
+async function refreshFavorites(){
+ if(!bundle)return;
+ const g=++favoriteGeneration,key=prefs.selectionId;
+ try{
+    const rows=(await MusicSelectionStorage.list()).filter(r=>r.status==="completed");
+    if(g!==favoriteGeneration||key!==prefs.selectionId)return;
+    let set=null,missing=false;
+    if(key){
+        if(rows.some(r=>r.id===key))try{set=SelectionLink.favorites(await MusicSelectionStorage.get(key));}catch{missing=true;}
+        else missing=true;
+    }
+    if(g!==favoriteGeneration||key!==prefs.selectionId)return;
+    const select=$("favorite-selection");select.replaceChildren();addOption(select,"","表示しない");
+    for(const r of rows)addOption(select,r.id,r.name+"（"+r.counts.selected+"曲）");
+    if(missing)addOption(select,key,"保存元が見つかりません");
+    select.value=key||"";favoriteIds=set;favoriteKey=key;
+    $("favorite-only-songs").disabled=!set;$("favorite-only-songs").checked=!!set&&prefs.selectionOnly;
+    $("favorite-status").textContent=missing?"セレクションが見つかりません。推し曲フィルターを適用せず全対象を表示します。":set?"この挑戦に含まれる推し曲："+bundle.targets.filter(t=>!t.removedAt&&set.has(t.id)).length+"曲。達成・プレイ記録は変わりません。":"完成済みセレクションを選択できます。";
+ }catch{
+    if(g!==favoriteGeneration)return;
+    favoriteIds=null;favoriteKey=key;$("favorite-only-songs").disabled=true;$("favorite-only-songs").checked=false;$("favorite-status").textContent="推し曲を読み込めません。通常の楽曲一覧を表示します。";
+ }
+ renderList();setButtons();
+}
+$("favorite-selection").onchange=async()=>{favoriteIds=null;favoriteKey=null;changePrefs({selectionId:$("favorite-selection").value||null,selectionOnly:false});await refreshFavorites();};
+$("favorite-only-songs").onchange=()=>changePrefs({selectionOnly:$("favorite-only-songs").checked});
+window.addEventListener("selection-data-changed",refreshFavorites);
+window.addEventListener("focus",refreshFavorites);
 $("more-targets").onclick=()=>{limit+=batch;renderList();setButtons();};
 $("outside").onclick=()=>recordPlay(null);
 $("undo").onclick=undo;

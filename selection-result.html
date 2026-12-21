@@ -1,0 +1,22 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>セレクション結果 | 楽曲ビンゴ feat. プロセカ</title>
+<link rel="stylesheet" href="common.css"><link rel="stylesheet" href="selection.css">
+<script defer src="site-config.js"></script><script defer src="common.js"></script><script defer src="music.js"></script><script defer src="challenge-state.js"></script><script defer src="challenge-music.js"></script><script defer src="selection-state.js"></script><script defer src="selection-catalog.js"></script><script defer src="selection-storage.js"></script><script defer src="selection-core.js"></script><script defer src="selection-result-ui.js"></script><script defer src="selection-link.js"></script><script defer src="selection-result.js"></script></head><body>
+<header class="site-header"><a class="site-logo" href="index.html">楽曲ビンゴ feat. プロセカ</a><select aria-label="テーマ" data-theme-select><option value="system">端末設定</option><option value="light">ライト</option><option value="dark">ダーク</option></select></header>
+<main class="ms-main ms-result-page"><a href="selection.html" class="ms-back">← マイセレクション</a><p id="result-status" class="ms-status" role="status">完成結果を読み込み中…</p>
+<section id="result-overview" class="panel ms-result-overview" hidden>
+<div class="ms-editor-heading"><span class="ms-badge">完成済みセレクション</span><button id="rename-open" type="button" class="btn">名前変更</button></div>
+<h1 id="result-name"></h1>
+<div class="ms-result-metric"><strong id="result-count"></strong><span id="result-goal"></span></div>
+<p id="result-date" class="ms-muted"></p><p id="result-origin" class="ms-muted"></p>
+<p id="result-eligibility" class="ms-muted" role="status"></p>
+<p id="editing-note" class="ms-status" hidden>再編集中です。ここには元の完成結果を表示しています。</p>
+<div class="ms-result-actions"><button class="btn btn-primary" type="button" id="edit-result">再編集する</button><button class="btn" type="button" id="copy-result">楽曲名をコピー</button><a class="btn" id="create-bingo" href="create.html">推し曲でビンゴ作成</a><a class="btn" id="export-link" href="selection-export.html">画像作成・共有</a><a class="btn" id="backup-link" href="selection-backup.html">JSON保存</a><a id="compare-link" class="btn" href="selection-compare.html">比較する</a></div>
+</section>
+<section id="result-stats" class="panel" hidden><h2>楽曲の内訳</h2><div class="ms-stat-grid"><div><h3>ユニット別</h3><div id="units-stat"></div></div><div><h3>楽曲種類別</h3><div id="type-stat"></div><h3>実装年別</h3><div id="year-stat"></div></div></div></section>
+<section id="result-songs" class="panel" hidden><div class="ms-editor-heading"><h2>選択した楽曲</h2><div class="ms-layout-switch"><button id="result-grid-view" class="btn" type="button" aria-pressed="true">グリッド</button><button id="result-list-view" class="btn" type="button" aria-pressed="false">リスト</button></div></div>
+<div class="ms-result-filters"><label>検索<input id="result-query" type="search" maxlength="120" placeholder="楽曲名・読み・作詞・作曲"></label><label>表示順<select id="result-order"><option value="unit">ユニット順</option><option value="date">実装順</option><option value="reading">五十音順</option><option value="selected">選択順</option></select></label></div>
+<p id="result-song-count" class="ms-muted" role="status"></p><div id="result-grid" class="ms-song-grid"></div><p id="result-empty" class="ms-empty" hidden>一致する楽曲がありません。</p><button id="result-more" class="btn ms-more" type="button" hidden>さらに表示</button></section>
+</main>
+<dialog id="rename-dialog" class="ms-dialog" aria-labelledby="rename-title"><form id="rename-form"><h2 id="rename-title">セレクション名を変更</h2><label>名前<input id="rename-name" maxlength="80" required></label><p id="rename-error" class="ms-status ms-error" role="alert" hidden></p><div class="ms-actions"><button id="rename-cancel" type="button" class="btn">キャンセル</button><button id="rename-confirm" type="submit" class="btn btn-primary">保存</button></div></form></dialog>
+<dialog id="copy-dialog" class="ms-dialog" aria-labelledby="copy-title"><h2 id="copy-title">楽曲名をコピー</h2><p>自動コピーできない場合は、以下のテキストを選択してコピーしてください。</p><textarea id="copy-area" class="ms-copy-area" readonly rows="10"></textarea><button id="copy-close" class="btn" type="button">閉じる</button></dialog>
+<nav class="mobile-nav" aria-label="メインナビゲーション"><a href="index.html">ホーム</a><a href="history.html">ビンゴ</a><a href="challenge.html">全曲挑戦</a><a href="selection.html" aria-current="page">推し曲</a></nav></body></html>

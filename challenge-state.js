@@ -304,7 +304,7 @@ function playPreferences(p={}){
         achievement:allowed(p.achievement,["all","achieved","unachieved"],"all"),
         order:allowed(p.order,["date","reading","unit","achievement"],"date"),
         view:allowed(p.view,["grid","list"],"grid"),
-        unplayedFirst:p.unplayedFirst===true,locked:p.locked===true,celebrate:p.celebrate!==false,searchHistory:uniqueHistory};
+        unplayedFirst:p.unplayedFirst===true,locked:p.locked===true,celebrate:p.celebrate!==false,searchHistory:uniqueHistory,...(validKey(p.selectionId)?{selectionId:p.selectionId,selectionOnly:p.selectionOnly===true}:{})};
 }
 function rememberSearch(p,term){
     const value=String(term??"").trim().slice(0,120),prefs=playPreferences(p);

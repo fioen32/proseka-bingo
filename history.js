@@ -29,7 +29,7 @@ function render(){
             const id=encodeURIComponent(c.id);
             if(d)link(buttons,"作成再開","create.html?id="+id);
             else{
-                link(buttons,"プレイ","play.html?id="+id);link(buttons,"画像作成","result.html?id="+id);link(buttons,"共有","share.html?id="+id);
+                link(buttons,"プレイ","play.html?id="+id);link(buttons,"画像作成","result.html?id="+id);link(buttons,"共有","share.html?id="+id);link(buttons,"推し曲作成","selection.html?new=1&bingo="+id);
                 action(buttons,"カードを編集",()=>{if(confirm("完成して適用すると進捗がリセットされ、元の挑戦は履歴に保存されます。")){const edit=BingoStorage.beginEdit(c.id);location.href="create.html?id="+encodeURIComponent(edit.id);}});
             }
             action(buttons,c.favorite?"★ 解除":"☆ お気に入り",()=>update(c,d,{favorite:!c.favorite}));

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>推し曲を選ぶ | 楽曲ビンゴ feat. プロセカ</title>
+<link rel="stylesheet" href="common.css"><link rel="stylesheet" href="selection.css">
+<script defer src="site-config.js"></script><script defer src="common.js"></script><script defer src="music.js"></script><script defer src="challenge-state.js"></script><script defer src="challenge-music.js"></script><script defer src="selection-state.js"></script><script defer src="selection-catalog.js"></script><script defer src="selection-storage.js"></script><script defer src="selection-core.js"></script><script defer src="selection-edit.js"></script>
+</head>
+<body class="ms-edit-page">
+<header class="site-header"><a class="site-logo" href="index.html">楽曲ビンゴ feat. プロセカ</a><select aria-label="テーマ" data-theme-select><option value="system">端末設定</option><option value="light">ライト</option><option value="dark">ダーク</option></select></header>
+<main class="ms-main ms-prep">
+<a class="ms-back" href="selection.html">← マイセレクション</a>
+<p id="status" role="status" class="ms-status">保存データを読み込み中…</p>
+<section id="overview" class="panel" hidden>
+<p class="ms-muted" id="mode-note"></p>
+<div class="ms-editor-heading"><h1 id="selection-title"></h1><button id="mode-switch" data-setting class="btn" type="button"></button></div>
+<div class="ms-overview"><div><span class="ms-muted">対象楽曲数（保存時の範囲）</span><strong id="total"></strong></div><div><span class="ms-muted">選択目標</span><strong id="goal"></strong></div></div>
+<p id="creation-conditions" class="ms-muted"></p>
+<div id="reedit-tools" class="ms-tools" hidden><a id="original-result" class="btn">元の完成結果を見る</a><button id="cancel-reedit" class="btn ms-danger" type="button">再編集を取り消す</button></div>
+<p id="deep-note" class="ms-muted" hidden>出題順の変更は、次に新しく開始するラウンドから適用されます。</p>
+</section>
+<section id="selection-progress" class="ms-progress" hidden aria-label="選曲の進捗">
+<div class="ms-progress-main"><div><span class="ms-muted">選択済み</span> <strong id="selected-count">0 / 0曲</strong></div><span id="remaining-count"></span></div>
+<progress id="selected-bar" max="1" value="0" aria-label="目標曲数に対する選択済み曲数"></progress>
+<div class="ms-progress-meta"><span id="held-count"></span><span id="fixed-count"></span><span id="excluded-count"></span><span id="save-status" role="status"></span></div>
+<p id="archived-note" class="ms-muted" hidden></p>
+</section>
+<details id="setting-panel" class="panel ms-disclosure" hidden>
+<summary>選曲設定（モード・目標曲数）</summary>
+<div class="ms-settings">
+<label>選曲モード<select id="edit-mode" data-setting><option value="easy">かんたん</option><option value="deep">じっくり</option></select></label>
+<label id="edit-order-row">出題順<select id="edit-order" data-setting><option value="random">ランダム</option><option value="unit">ユニット順</option><option value="date">実装順</option></select></label>
+<label>目標の種類<select id="edit-goal-kind" data-setting><option value="bingo">ビンゴ必要曲数</option><option value="custom">自由指定</option></select></label>
+<div class="ms-two" id="edit-bingo"><label>サイズ<select id="edit-bingo-size" data-setting><option value="3">3×3</option><option value="4">4×4</option><option value="5">5×5</option></select></label><label class="ms-check"><input id="edit-bingo-free" data-setting type="checkbox"> FREEあり</label></div>
+<label id="edit-custom-row" hidden>目標曲数<input type="number" min="1" step="1" id="edit-custom-goal" data-setting inputmode="numeric"></label>
+</div><p class="ms-muted">設定を変えても選択・保留・除外・固定の状態はそのまま残ります。</p>
+</details>
+<details id="catalog-panel" class="panel ms-disclosure" hidden>
+<summary>対象楽曲の更新 <span id="catalog-badge" class="ms-muted"></span></summary>
+<p class="ms-muted" id="catalog-note">現在の楽曲データを確認中…</p>
+<div class="ms-tools"><button id="review-open" class="btn" data-setting disabled>対象曲の変更を確認</button><button id="refresh-catalog" class="btn" data-setting>再確認</button></div>
+</details>
+<section id="round-panel" class="panel ms-round-panel" hidden>
+<div class="ms-editor-heading"><h2 id="round-heading">じっくりモード</h2><button class="btn" id="round-list-toggle" type="button">一覧で確認</button></div>
+<p id="round-description" class="ms-muted" role="status"></p>
+<div id="round-metrics" hidden>
+<div class="ms-round-meta"><strong id="round-page"></strong><span id="round-remain"></span></div>
+<progress id="round-progress" max="1" value="0" aria-label="ラウンドの確認状況"></progress>
+<p id="round-percent" class="ms-muted"></p>
+<div class="ms-round-meta ms-round-counts"><span id="round-candidates"></span><span id="round-selected"></span><span id="round-held"></span><span id="round-unconfirmed"></span></div>
+</div>
+<p id="round-notice" class="ms-status" hidden></p>
+<div id="round-start-tools" class="ms-tools" hidden><button id="round-start" class="btn btn-primary" type="button">ラウンド開始</button></div>
+<div id="round-board" hidden>
+<div id="round-grid" class="ms-round-grid" aria-label="現在の出題楽曲"></div>
+<div class="ms-round-page-tools">
+<button id="page-select" class="btn" type="button">全選択</button>
+<button id="page-hold" class="btn" type="button">全保留</button>
+<button id="page-clear" class="btn" type="button">全解除</button>
+<button id="page-shuffle" class="btn" type="button">並べ替え</button>
+</div>
+<div class="ms-round-nav"><button id="round-prev" class="btn" type="button">← 前のページ</button><button id="round-next" class="btn btn-primary" type="button">次のページ →</button></div>
+</div>
+<div id="round-finish-tools" class="ms-tools ms-round-finish">
+<button id="round-revive" class="btn" type="button">除外曲から敗者復活</button>
+<button id="round-return" class="btn" type="button" hidden>出題に戻る</button>
+<button id="round-finish" class="btn" type="button" hidden>最終調整へ</button>
+<button id="round-advance" class="btn btn-primary" type="button" hidden>次ラウンドへ</button>
+</div>
+<details class="ms-help"><summary>じっくりモードの使い方</summary>
+<p>ジャケットをタップすると選択・解除できます。保留・除外・固定も個別に変更できます。次ページへ進むと、未確認の曲だけが除外されます。保留はそのまま残ります。</p>
+<p>次ラウンドでは固定曲を出題せず、未固定の選択曲を未確認に戻して再選抜します。候補が目標の2倍以下、候補が減らない、再出題する曲がない場合は一覧調整へ案内します。</p>
+<p>途中で一覧を開いても未確認曲は除外されません。PCでは1〜9キーで盤面の各曲を選択・解除、左右矢印で前後ページへ移動できます。</p>
+</details>
+</section>
+<section id="final-panel" class="panel ms-final-panel" hidden>
+<div class="ms-editor-heading"><h2>最終選曲</h2><button id="final-selected" class="btn" type="button">選択曲を確認</button></div>
+<p id="final-count" class="ms-final-count"></p><p id="final-note" class="ms-muted"></p>
+<div class="ms-tools"><button id="final-draw" class="btn" type="button">候補からランダム抽選</button><button id="final-goal" class="btn" type="button">目標曲数を変更</button><button id="final-revive" class="btn" type="button">敗者復活</button></div>
+<div class="ms-final-actions"><button id="final-complete" type="button" class="btn btn-primary">選曲を完成させる</button></div>
+</section>
+<section id="songs-panel" class="panel" hidden>
+<div class="ms-editor-heading"><h2 id="list-heading">楽曲一覧</h2><div class="ms-layout-switch" aria-label="表示形式"><button class="btn" id="grid-view" type="button" aria-pressed="true">グリッド</button><button class="btn" id="list-view" type="button" aria-pressed="false">リスト</button></div></div>
+<label>楽曲検索<input id="song-query" type="search" maxlength="120" placeholder="楽曲名・読み仮名・作詞者・作曲者"></label>
+<div class="ms-list-filters">
+<label>ユニット<select id="song-unit"><option value="all">すべて</option></select></label>
+<label>楽曲種類<select id="song-type"><option value="all">すべて</option><option value="original">書き下ろし</option><option value="cover">既存曲</option></select></label>
+<label>実装年<select id="song-year"><option value="all">すべて</option></select></label>
+<label>並び順<select id="song-sort"><option value="unit">ユニット順</option><option value="date">実装順</option><option value="reading">五十音順</option></select></label>
+</div>
+<div class="ms-state-tabs" aria-label="選曲状態による絞り込み">
+<button type="button" class="btn" data-status="all">全楽曲</button>
+<button type="button" class="btn" data-status="selected">選択済み</button>
+<button type="button" class="btn" data-status="held">保留</button>
+<button type="button" class="btn" data-status="excluded">除外</button>
+<button type="button" class="btn" data-status="unselected">未確認</button>
+</div>
+<div class="ms-tools ms-shortcuts">
+<button id="selected-list" class="btn" type="button">選択一覧（全件）</button>
+<button id="held-list" class="btn" type="button">保留一覧（全件）</button>
+<button id="reset-view" class="btn" type="button">絞り込みを解除</button>
+</div>
+<details id="operation-help" class="ms-help"><summary>選曲の操作方法・ショートカット</summary>
+<p>ジャケットをタップ：選択・解除。「保留」「除外」は再タップで未確認に戻ります。「固定」は選択済みの曲のみ可能です。固定曲は解除するまで一括操作や状態変更から保護されます。</p>
+<p>目標を超えて選択しても大丈夫です。最終調整では選曲状態を一覧で確認・変更できます。1曲以上を選択し、目標曲数以下になったら完成できます。</p>
+<p>PC：/ で検索、Ctrl+Z（Macは⌘Z）で取り消し、Ctrl+Shift+Z／Ctrl+Yでやり直し。TabとEnterでも各ボタンを操作できます。</p>
+</details>
+<div id="bulk-tools" class="ms-tools" hidden>
+<button id="bulk-select" class="btn" type="button">検索結果を一括選択</button>
+<button id="bulk-clear" class="btn" type="button">検索結果の状態を解除</button>
+<button id="clear-selected" class="btn ms-danger" type="button">全選択を解除（全件）</button>
+</div>
+<p id="song-count" class="ms-muted" role="status"></p>
+<div id="song-grid" class="ms-song-grid"></div>
+<p id="empty-songs" class="ms-empty" hidden>条件に一致する楽曲がありません。</p>
+<button class="btn ms-more" type="button" id="more" hidden>さらに表示</button>
+</section>
+</main>
+<div id="edit-dock" class="ms-edit-dock" hidden aria-label="選曲操作">
+<button class="btn" id="search-open" type="button">検索</button>
+<button class="btn" id="undo" type="button" title="Ctrl+Z">↶ 取り消し</button>
+<button class="btn" id="redo" type="button" title="Ctrl+Shift+Z">↷ やり直し</button>
+<button class="btn" id="review-selected" type="button">選択一覧</button>
+<button class="btn btn-primary" id="final-jump" type="button">最終選曲</button>
+</div>
+<dialog id="review-dialog" class="ms-dialog" aria-labelledby="review-title"><form id="review-form"><h2 id="review-title">対象曲の変更を確認</h2><p id="review-summary"></p><ul id="review-list" class="ms-review-list"></ul><label class="ms-check"><input id="include-new" type="checkbox"> 新規・復帰候補を追加する</label><p class="ms-muted">対象外曲の過去の選曲情報は残ります。追加しない場合、新規候補は後から確認できます。</p><p class="ms-status ms-error" id="review-error" role="alert" hidden></p><div class="ms-actions"><button id="review-cancel" class="btn" type="button">キャンセル</button><button id="review-confirm" class="btn btn-primary" type="submit">変更を反映</button></div></form></dialog>
+<dialog id="bulk-dialog" class="ms-dialog" aria-labelledby="bulk-title"><form id="bulk-form"><h2 id="bulk-title">一括操作の確認</h2><p id="bulk-message"></p><p class="ms-muted">固定曲は変更しません。操作は取り消しできます。</p><div class="ms-actions"><button id="bulk-cancel" class="btn" type="button">キャンセル</button><button id="bulk-confirm" class="btn btn-primary" type="submit">実行する</button></div></form></dialog>
+<dialog id="draw-dialog" class="ms-dialog" aria-labelledby="draw-title"><form id="draw-form">
+<h2 id="draw-title">候補からランダム抽選</h2>
+<p>現在の検索・絞り込みとは関係なく、このセレクションの選択済み・未確認曲を抽選対象にします。除外曲・現在対象外の曲は抽選されません。固定曲は残します。</p>
+<label class="ms-check"><input id="draw-held" type="checkbox"> 保留曲も抽選対象に含める</label>
+<p id="draw-info" class="ms-status" role="status"></p>
+<p class="ms-muted">固定以外の選択曲は抽選結果に置き換わります。取り消し可能です。</p>
+<div class="ms-actions"><button type="button" class="btn" id="draw-cancel">キャンセル</button><button type="submit" class="btn btn-primary" id="draw-confirm">抽選する</button></div>
+</form></dialog>
+<dialog id="finish-dialog" class="ms-dialog" aria-labelledby="finish-title"><form id="finish-form">
+<h2 id="finish-title">完成内容の確認</h2><p id="finish-info" class="ms-status"></p>
+<div id="save-choice" hidden><fieldset><legend>保存方法</legend><label class="ms-option"><input type="radio" name="save-method" value="overwrite" checked> 元の完成結果に上書き</label><label class="ms-option"><input type="radio" name="save-method" value="copy"> 別名で新しいセレクションとして保存</label></fieldset>
+<label id="copy-name-row" hidden>新しいセレクション名<input id="copy-name" maxlength="80"></label>
+<p class="ms-muted">別名保存の場合、元の完成結果は編集前の状態で残ります（最大50件）。</p></div>
+<p id="finish-error" class="ms-status ms-error" hidden role="alert"></p>
+<div class="ms-actions"><button type="button" class="btn" id="finish-cancel">キャンセル</button><button type="submit" class="btn btn-primary" id="finish-confirm">完成して保存</button></div>
+</form></dialog>
+<nav class="mobile-nav" aria-label="メインナビゲーション"><a href="index.html">ホーム</a><a href="history.html">ビンゴ</a><a href="challenge.html">全曲挑戦</a><a href="selection.html" aria-current="page">推し曲</a></nav>
+</body>
+</html>
