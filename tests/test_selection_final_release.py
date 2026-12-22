@@ -41,7 +41,7 @@ class FinalReleaseTests(unittest.TestCase):
                     self.assertIn(unquote(url.fragment),pages[linked].ids,(name,resource))
 
     def test_release_notes_and_support_content(self):
-        self.assertIn("v1.1.1",text("index.html"))
+        self.assertIn("v1.1.2",text("index.html"))
         self.assertIn("v1.1.0",text("updates.html"))
         self.assertNotIn("現在は開発中",text("selection.html"))
         for name in ["guide.html","faq.html","about.html","privacy.html","updates.html"]:

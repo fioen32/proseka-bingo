@@ -82,7 +82,7 @@ class HomeUITests(unittest.TestCase):
             self.assertIn('setItem("'+key+'"', source("index.js"))
             self.assertIn('getItem("'+key+'"', source(receiver))
             self.assertIn('removeItem("'+key+'"', source(receiver))
-        self.assertIn("v1.1.1：選曲・操作性の改善", source("index.html"))
+        self.assertIn("v1.1.2：推し曲の絞り込み改善", source("index.html"))
         self.assertIn("v1.0.0 全曲チャレンジ追加", source("updates.html"))
         self.assertIn("node tests/home-ui-smoke.cjs", source(".github/workflows/bingo-ci.yml"))
 

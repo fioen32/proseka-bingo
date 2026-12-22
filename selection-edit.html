@@ -64,18 +64,21 @@
 <div id="round-finish-tools" class="ms-tools ms-round-finish">
 <button id="round-revive" class="btn" type="button">除外曲から敗者復活</button>
 <button id="round-return" class="btn" type="button" hidden>出題に戻る</button>
+<button id="round-pair" class="btn btn-primary" type="button" hidden>選択・保留曲を2択で絞る</button>
 <button id="round-finish" class="btn" type="button" hidden>最終調整へ</button>
-<button id="round-advance" class="btn btn-primary" type="button" hidden>次ラウンドへ</button>
+<button id="round-advance" class="btn" type="button" hidden>もう1ラウンド（任意）</button>
 </div>
 <details class="ms-help"><summary>じっくりモードの使い方</summary>
 <p>ジャケットをタップすると選択・解除できます。保留・除外・固定も個別に変更できます。次ページへ進むと、未確認の曲だけが除外されます。保留はそのまま残ります。</p>
-<p>次ラウンドでは固定曲を出題せず、未固定の選択曲を未確認に戻して再選抜します。候補が目標の2倍以下、候補が減らない、再出題する曲がない場合は一覧調整へ案内します。</p>
+<p>1回目で好きな曲や迷う曲を残し、必要なら2回目で絶対に残したい曲を固定したり、不要な曲を除外したりします。選択・保留状態は次のラウンドにも引き継がれます。2回目の終了後は最終調整を推奨します。途中でも選択・保留曲を2択で絞れます。</p>
 <p>途中で一覧を開いても未確認曲は除外されません。PCでは1〜9キーで盤面の各曲を選択・解除、左右矢印で前後ページへ移動できます。</p>
 </details>
 </section>
 <section id="final-panel" class="panel ms-final-panel" hidden>
 <div class="ms-editor-heading"><h2>最終選曲</h2><button id="final-selected" class="btn" type="button">選択曲を確認</button></div>
 <p id="final-count" class="ms-final-count"></p><p id="final-note" class="ms-muted"></p>
+<label class="ms-check"><input type="checkbox" id="pair-include-held" checked> 保留曲も比較対象に含める（おすすめ）</label>
+<p id="pair-summary" class="ms-status" role="status"></p>
 <div class="ms-tools"><button id="final-pair" class="btn btn-primary" type="button">2択で絞り込む</button><button id="final-draw" class="btn" type="button">候補からランダム抽選</button><button id="final-goal" class="btn" type="button">目標曲数を変更</button><button id="final-revive" class="btn" type="button">敗者復活</button></div>
 <div class="ms-final-actions"><button id="final-complete" type="button" class="btn btn-primary">選曲を完成させる</button></div>
 </section>
@@ -121,7 +124,7 @@
 <button class="btn" id="undo" type="button" title="Ctrl+Z">↶ 取り消し</button>
 <button class="btn" id="redo" type="button" title="Ctrl+Shift+Z">↷ やり直し</button>
 <button class="btn" id="review-selected" type="button">選択一覧</button>
-<button class="btn btn-primary" id="final-jump" type="button">最終選曲</button>
+<button class="btn btn-primary" id="final-jump" type="button">最終選曲・2択</button>
 </div>
 <dialog id="review-dialog" class="ms-dialog" aria-labelledby="review-title"><form id="review-form"><h2 id="review-title">対象曲の変更を確認</h2><p id="review-summary"></p><ul id="review-list" class="ms-review-list"></ul><label class="ms-check"><input id="include-new" type="checkbox"> 新規・復帰候補を追加する</label><p class="ms-muted">対象外曲の過去の選曲情報は残ります。追加しない場合、新規候補は後から確認できます。</p><p class="ms-status ms-error" id="review-error" role="alert" hidden></p><div class="ms-actions"><button id="review-cancel" class="btn" type="button">キャンセル</button><button id="review-confirm" class="btn btn-primary" type="submit">変更を反映</button></div></form></dialog>
 <dialog id="bulk-dialog" class="ms-dialog" aria-labelledby="bulk-title"><form id="bulk-form"><h2 id="bulk-title">一括操作の確認</h2><p id="bulk-message"></p><p class="ms-muted">固定曲は変更しません。操作は取り消しできます。</p><div class="ms-actions"><button id="bulk-cancel" class="btn" type="button">キャンセル</button><button id="bulk-confirm" class="btn btn-primary" type="submit">実行する</button></div></form></dialog>

@@ -130,13 +130,17 @@ function refreshRoundControls(locked,waiting,blocked){
     $("page-clear").disabled=disabled||!board||!ids.some(id=>!fixed.has(id)&&S.songState(w,id)!=="unselected");
     $("round-return").disabled=disabled||!round||!r.ids.length;
     $("round-finish").disabled=disabled||!round||r.phase==="adjust";
-    $("round-advance").disabled=disabled||!round||r.phase!=="review"||!catalogReady||!!stats?.stop;
+    $("round-advance").disabled=disabled||!round||r.phase!=="review"||!catalogReady||!!(stats?.stop&&stats.stop!=="limit");
+    const pair=b?S.pairPlan(b,currentBlocked(),true):null;
+    $("round-pair").disabled=disabled||!round||r.phase==="adjust"||!catalogReady||!!pair?.reason;
+    $("round-pair").title=pair?.reason||"選択・保留曲を比較して目標まで絞ります。";
 }
 const stopText={
     empty:"候補が0曲です。除外曲からの敗者復活や一覧での追加ができます。",
     fixed:"再出題できる未固定曲がありません。固定曲を維持して最終調整へ進みましょう。",
     threshold:"候補曲数が目標の2倍以下になりました。これ以上ラウンドを繰り返さず最終調整へ進みましょう。",
-    stalled:"候補曲数が前のラウンドから減っていません。繰り返しを避け、一覧で最終調整しましょう。"
+    stalled:"候補曲数が前のラウンドから減っていません。2択比較または一覧で最終調整しましょう。",
+    limit:"2ラウンド以上確認しました。これ以上の繰り返しは不要です。2択比較または一覧で最終調整しましょう。"
 };
 function renderRound(){
     $("round-panel").hidden=!deep();
@@ -144,7 +148,7 @@ function renderRound(){
     const r=b.workspace.round,setup=roundSetup(),board=boardVisible(),review=stage()==="round-review",adjust=stage()==="adjust",stats=S.roundStats(b,currentBlocked());
     $("round-heading").textContent=setup?"じっくりモード":review?"第"+r.number+"ラウンドの結果確認":adjust?"最終調整（選曲確認）":"第"+r.number+"ラウンド";
     $("round-description").textContent=setup?(r?.dirty?"候補に変更があったため、選曲状態を保ったまま新しい出題順を作成します。":"9曲ずつ好きな楽曲を選びます。選択・保留を残して、未確認曲を絞り込みます。"):
-        review?"選択・保留・除外を一覧で修正できます。除外曲の復活も可能です。":
+        review?"選択・保留曲を2択比較へ進められます。必要な場合だけ次ラウンドへ。除外曲も復活できます。":
         adjust?"一覧で選曲状態を調整できます。未確認の曲はそのまま残っています。「最終選曲」で抽選や完成保存ができます。":
         listVisible()?"一覧確認中です。出題に戻るまでページは進みません。":"未確認の曲は次へ進むと除外されます。保留・選択曲は残ります。";
     $("round-list-toggle").hidden=review||adjust;
@@ -156,7 +160,10 @@ function renderRound(){
     $("round-return").hidden=!(review||adjust)||!r?.ids.length;
     $("round-finish").hidden=!(inRound()||review);
     $("round-finish").textContent=review?"最終調整へ":"途中で最終調整へ";
-    $("round-advance").hidden=!review||!!stats.stop;
+    $("round-advance").hidden=!review||!!(stats.stop&&stats.stop!=="limit");
+    $("round-pair").hidden=!(inRound()||review);
+    const pair=S.pairPlan(b,currentBlocked(),true);
+    $("round-pair").textContent=!pair.reason&&S.pairBound(pair.ids.length,pair.need)===0?"選択・保留曲を確定":"選択・保留曲を2択で絞る";
     $("round-page").textContent=stats.pages?stats.page+" / "+stats.pages+"ページ":"出題なし";
     $("round-remain").textContent="未確認ページ "+stats.remainingPages;
     $("round-progress").max=Math.max(1,stats.total);$("round-progress").value=stats.checked;
@@ -168,7 +175,8 @@ function renderRound(){
     const notes=[];
     if(!catalogReady)notes.push("楽曲データ確認後に出題を進められます。");
     if(review&&stats.stop)notes.push(stopText[stats.stop]);
-    if(review&&!stats.stop)notes.push("次ラウンドでは未固定の選択曲を再確認します。保留曲は保留のまま、固定曲は出題免除です。");
+    if(review&&!stats.stop)notes.push("次のラウンドは任意です。選択・保留状態は維持し、固定曲は出題免除です。");
+    if((review||inRound())&&!pair.reason)notes.push("選択・保留の計"+(pair.ids.length+pair.fixed.length)+"曲を対象に、今すぐ最終選曲へ進めます。未確認・除外曲は含みません。");
     if((review||adjust)&&stats.shortage)notes.push("候補が目標より"+stats.shortage+"曲不足しています。敗者復活や目標変更ができます。");
     if(adjust)notes.push("完成ボタンを押すまで作成途中として自動保存されています。");
     $("round-notice").hidden=!notes.length;$("round-notice").textContent=notes.join(" ");
@@ -349,13 +357,14 @@ $("bulk-form").onsubmit=e=>{
     e.preventDefault();const action=pendingBulk;if(!action||!allow()||!listEditable())return;$("bulk-dialog").close();
     enqueue("action",current=>DB.operate(current.record.id,current.record.revision,action,{unavailable:actionBlocked()}),"一括操作を保存しました。");
 };
-async function roundAction(kind,{scroll=true}={}){
+async function roundAction(kind,{scroll=true,extra=false}={}){
     if(!allow()||!deep()||settingsBusy())return;
     if(["start","next","next-round"].includes(kind)&&!catalogReady)return;
     if(["start","next-round","return"].includes(kind)&&view.deepList)changeView({deepList:false},{resetLimit:false});
-    const ok=await enqueue("round",current=>DB.operate(current.record.id,current.record.revision,{kind,scope:"round"},{unavailable:actionBlocked()}),
+    const ok=await enqueue("round",current=>DB.operate(current.record.id,current.record.revision,{kind,scope:"round",extra},{unavailable:actionBlocked()}),
         kind==="finish"?"最終調整へ進みました。":kind==="next-round"?"次ラウンドを開始しました。":"ラウンドを保存しました。");
     if(ok&&scroll)$(kind==="finish"?"final-panel":"round-panel").scrollIntoView({block:"start"});
+    return ok;
 }
 function pageBulk(state){
     if(!allow()||!boardVisible()||settingsBusy()||state!=="unselected"&&!catalogReady)return;
@@ -370,7 +379,20 @@ $("page-shuffle").onclick=()=>roundAction("shuffle",{scroll:false});
 $("page-select").onclick=()=>pageBulk("selected");
 $("page-hold").onclick=()=>pageBulk("held");
 $("page-clear").onclick=()=>pageBulk("unselected");
-$("round-advance").onclick=()=>roundAction("next-round");
+$("round-advance").onclick=()=>{
+    const extra=S.roundStats(b,currentBlocked()).stop==="limit";
+    if(extra&&!confirm("2ラウンド以上確認済みです。最終調整ではなく、さらに1ラウンド進みますか？"))return;
+    roundAction("next-round",{extra});
+};
+$("round-pair").onclick=async()=>{
+    if(!allow()||running||!catalogReady)return;
+    if(inRound()&&!confirm("今までの選択・保留曲だけを比較しますか？ 未確認・除外曲は比較に含まれませんが、後から戻せます。"))return;
+    if(await roundAction("finish",{scroll:false})){
+        $("pair-include-held").checked=true;renderFinal();
+        $("final-panel").scrollIntoView({block:"start"});
+        openPair();
+    }
+};
 $("round-return").onclick=()=>roundAction("return");
 $("round-finish").onclick=()=>{
     if(inRound()&&!window.confirm("現在までの選択状態で最終調整に進みますか？ 未確認曲は除外されません。"))return;
@@ -415,9 +437,14 @@ function renderFinal(){
     const waiting=!allow()||running||settingsBusy();
     $("final-selected").disabled=waiting;$("final-goal").disabled=waiting;$("final-revive").disabled=waiting;
     $("final-draw").disabled=waiting||!catalogReady;
-    const pair=S.pairPlan(b,currentBlocked());
+    const pair=S.pairPlan(b,currentBlocked(),$("pair-include-held").checked);
+    $("pair-include-held").disabled=waiting;
+    const total=pair.ids.length+pair.fixed.length,max=S.pairBound(pair.ids.length,pair.need);
+    const summary="選択 "+pair.selected+"曲"+(pair.includeHeld?" ＋ 保留 "+pair.held+"曲":"")+"（固定 "+pair.fixed.length+"曲を含む）／ 目標 "+pair.goal+"曲";
+    $("pair-summary").textContent=summary+"。"+(pair.reason|| (total>pair.goal?(max?"最大 "+max+"回の比較で目標に絞れます。":"固定曲を残して比較なしで確定できます。"):total===pair.goal?"比較なしで候補をすべて確定できます。":"候補をすべて確定します（目標より "+(pair.goal-total)+"曲不足）。"))+(pair.includeHeld&&pair.ignoredHeld?" 対象外の保留 "+pair.ignoredHeld+"曲は比較しません。":"");
     $("final-pair").disabled=waiting||!catalogReady||!!pair.reason;
-    $("final-pair").title=pair.reason||"選択済みの曲だけを2択で目標曲数まで絞り込みます。";
+    $("final-pair").textContent=!pair.reason&&!max?"候補を確定（比較なし）":"2択で絞り込む";
+    $("final-pair").title=pair.reason||"未確認・除外曲を除き、固定曲を残します。";
     $("final-complete").disabled=waiting||!catalogReady||!info.canComplete;
     $("final-complete").textContent=b.record.editing?"再編集を完成・保存":"選曲を完成させる";
     $("cancel-reedit").disabled=waiting;
@@ -445,7 +472,12 @@ $("draw-form").onsubmit=async e=>{
 // actual selection only once, via the same revision-checked undoable operation.
 let pairSession=null,pairState=null,pairBusy=false;
 const pairKey="prosekaSelectionV1:pair:"+id;
-const pairSignature=p=>JSON.stringify([p.ids,p.need,p.fixed]);
+const pairSignature=p=>JSON.stringify(p.includeHeld?[p.ids,p.need,p.fixed,true,p.goal]:[p.ids,p.need,p.fixed]);
+function readPairDraft(){try{return JSON.parse(localStorage.getItem(pairKey)||"null");}catch{return null;}}
+function initPairScope(){
+    const saved=readPairDraft();
+    if(saved?.v===1&&saved.includeHeld!==true&&saved.signature===pairSignature(S.pairPlan(b,[],false)))$("pair-include-held").checked=false;
+}
 function clearPairStorage(){try{localStorage.removeItem(pairKey);}catch{}}
 function savePair(){
     try{localStorage.setItem(pairKey,JSON.stringify(pairSession));$("pair-storage-note").textContent="比較の途中経過を自動保存しました。";}
@@ -456,7 +488,7 @@ function renderPair(){
     $("pair-progress").textContent="比較 "+answers.length+"回"+(q?"（最大 "+max+"回）":"・完了")+" ／ 固定 "+pairSession.fixed.length+"曲";
     $("pair-bar").max=Math.max(1,max);$("pair-bar").value=q?answers.length:Math.max(1,max);
     $("pair-description").textContent=q?"より好きな曲を選んでください。迷ったら直感でOK（PC：1・2キー）。":
-        (p.k+pairSession.fixed.length)+"曲に絞り込めました。結果を反映すると外れた曲は保留になります。";
+        (p.k+pairSession.fixed.length)+"曲を確定できます。"+(p.k+pairSession.fixed.length<pairSession.goal?"目標より "+(pairSession.goal-p.k-pairSession.fixed.length)+"曲不足しています。":"")+"結果を反映すると選外曲は保留になります。";
     $("pair-grid").replaceChildren();
     if(q)q.forEach((songId,i)=>{
         const m=b.targets.find(t=>t.id===songId),button=el("button",undefined,"ms-pair-choice"),art=el("span",undefined,"ms-pair-art"),img=el("img");
@@ -473,20 +505,22 @@ function answerPair(choice){
     pairState=S.pairAnswer(pairState,choice);pairSession.answers.push(choice);
     savePair();renderPair();
 }
-$("final-pair").onclick=()=>{
+$("pair-include-held").onchange=renderFinal;
+$("final-pair").onclick=openPair;
+function openPair(){
     if(!allow()||running||!catalogReady)return;
-    const p=S.pairPlan(b,currentBlocked());if(p.reason)return;
-    const sig=pairSignature(p);
-    pairSession={v:1,signature:sig,fixed:p.fixed,answers:[]};
+    const p=S.pairPlan(b,currentBlocked(),$("pair-include-held").checked);if(p.reason)return;
+    const sig=pairSignature(p),saved=readPairDraft();
+    if(saved?.v===1&&saved.signature!==sig&&saved.answers?.length&&!confirm("比較対象が変わりました。前回の途中回答を破棄し、新しく比較しますか？ 元の選曲は維持されます。"))return;
+    pairSession={v:1,signature:sig,fixed:p.fixed,answers:[],includeHeld:p.includeHeld,goal:p.goal};
     pairState=S.pairCreate(p.ids,p.need);
     try{
-        const saved=JSON.parse(localStorage.getItem(pairKey)||"null");
         if(saved?.v===1&&saved.signature===sig&&Array.isArray(saved.answers)){
             pairState=S.pairRestore(p.ids,p.need,saved.answers);pairSession.answers=saved.answers;
         }
     }catch{/* Broken or stale comparison draft cannot affect selection. */}
     savePair();renderPair();$("pair-dialog").showModal();
-};
+}
 $("pair-undo").onclick=()=>{
     if(pairBusy||!pairSession.answers.length)return;
     pairSession.answers.pop();pairState=S.pairRestore(pairState.ids,pairState.k,pairSession.answers);savePair();renderPair();
@@ -504,7 +538,7 @@ $("pair-apply").onclick=async()=>{
     if(pairBusy||running||!allow()||!pairState?.done)return;
     if(!confirm("比較結果を反映しますか？ 選外曲は保留になり、取り消しもできます。"))return;
     pairBusy=true;renderPair();
-    const action={kind:"pair-final",scope:"list",ids:pairState.ids,need:pairState.k,fixed:pairSession.fixed,answers:pairSession.answers.slice()};
+    const action={kind:"pair-final",scope:"list",ids:pairState.ids,need:pairState.k,fixed:pairSession.fixed,answers:pairSession.answers.slice(),includeHeld:pairSession.includeHeld};
     try{
         if(await enqueue("action",current=>DB.operate(current.record.id,current.record.revision,action,{unavailable:currentBlocked()}),"2択比較の結果を保存しました。")){
             clearPairStorage();$("pair-dialog").close();showList("selected");
@@ -580,7 +614,7 @@ async function checkRevision(){
 window.addEventListener("selection-data-changed",checkRevision);window.addEventListener("focus",checkRevision);window.addEventListener("pageshow",e=>{if(e.persisted)checkRevision();});
 (async()=>{
     try{
-        b=await DB.get(id);if(!S.editable(b)){location.replace(U.resultUrl(id));return;}view=S.viewOptions(b.workspace.view);fillOptions();setViewControls();renderSettings();renderSummary();renderSongs();say("保存したセレクションを読み込みました。");await loadCatalog();
+        b=await DB.get(id);if(!S.editable(b)){location.replace(U.resultUrl(id));return;}view=S.viewOptions(b.workspace.view);initPairScope();fillOptions();setViewControls();renderSettings();renderSummary();renderSongs();say("保存したセレクションを読み込みました。");await loadCatalog();
     }catch(e){say(U.errorText(e)+"。マイセレクションに戻ってください。",true);refreshControls();}
 })();
 })();
