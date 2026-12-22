@@ -2,7 +2,7 @@ name: ビンゴ テスト・更新・公開
 
 on:
   push:
-    branches: [main, feature/music-selection, fix/selection-usability]
+    branches: [main, feature/music-selection, fix/selection-usability, fix/selection-flow]
   schedule:
     # Daily at 03:17 JST / 18:17 UTC.
     - cron: '17 18 * * *'

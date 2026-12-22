@@ -228,17 +228,13 @@ function roundStats(b,unavailable=[]){
     else if(!unlocked)stop="fixed";
     else if(pool.length<=w.goal.count*2)stop="threshold";
     else if(r&&pool.length>=r.initialCount)stop="stalled";
+    else if(r&&r.number>=2)stop="limit";
     return {number:r?.number||0,page:r?r.page+1:0,pages,done,remainingPages:pages-done,checked,total:r?.ids.length||0,percent:r?.ids.length?Math.floor(checked/r.ids.length*100):0,
         candidates:pool.length,selected,held,unconfirmed,fixed:pool.length-unlocked,unlocked,shortage:Math.max(0,w.goal.count-pool.length),stop};
 }
-function buildRound(b,w,unavailable,random,{resetSelected=false}={}){
+function buildRound(b,w,unavailable,random){
     const blocked=availability(b,unavailable),pool=poolRows(b,w,blocked),fixed=new Set(w.fixed),rows=pool.filter(t=>!fixed.has(t.id));
     const ordered=w.order==="random"?shuffle(rows.map(t=>t.id),random):MusicData.sort(rows,w.order).map(t=>t.id);
-    if(resetSelected){
-        // Recompare non-fixed selected songs; held songs deliberately retain their status.
-        for(const id of ordered)if(songState(w,id)==="selected")delete w.states[id];
-        w.selectedOrder=w.selectedOrder.filter(id=>w.states[id]==="selected");
-    }
     w.round={number:(w.round?.number||0)+1,order:w.order,ids:ordered,page:0,confirmed:[],initialCount:pool.length,
         phase:ordered.length?"playing":"adjust",dirty:false};
 }
@@ -279,8 +275,9 @@ function roundOperate(b,action,unavailable=[],random=Math.random){
         }
         case "next-round":{
             if(r.phase!=="review")fail("現在のラウンドを確認してください。");
-            if(roundStats(b,unavailable).stop)fail("最終調整に進んでください。");
-            buildRound(b,w,unavailable,random,{resetSelected:true});break;
+            const stop=roundStats(b,unavailable).stop;
+            if(stop&&(stop!=="limit"||action.extra!==true))fail("最終調整に進んでください。");
+            buildRound(b,w,unavailable,random);break;
         }
         case "finish":
             if(r.phase==="adjust")return b;
@@ -397,27 +394,32 @@ function randomFinal(b,{includeHeld=false,unavailable=[],random=Math.random}={})
     if(JSON.stringify(before)===JSON.stringify(selectionSnapshot(w)))return b;
     return commitOperation(b,w,before);
 }
-// Optional top-K pairwise narrowing of the songs already selected. Fixed
-// songs are guaranteed a place; no unselected songs enter this comparison.
-function pairPlan(b,unavailable=[]){
+// Fixed songs are guaranteed. Only explicitly selected/held songs enter the comparison.
+function pairPlan(b,unavailable=[],includeHeld=false){
+    if(typeof includeHeld!=="boolean")fail("比較条件が不正です。");
     const w=b.workspace,blocked=availability(b,unavailable),fixed=new Set(w.fixed);
-    const ids=w.selectedOrder.filter(id=>!fixed.has(id)),need=w.goal.count-fixed.size;
+    const selected=w.selectedOrder.filter(id=>!fixed.has(id));
+    const held=b.targets.filter(t=>songState(w,t.id)==="held");
+    const activeHeld=held.filter(t=>!blocked.has(t.id)).map(t=>t.id);
+    const ids=[...selected,...(includeHeld?activeHeld:[])];
+    const remaining=w.goal.count-fixed.size,need=Math.max(0,Math.min(remaining,ids.length));
     const reason=w.selectedOrder.some(id=>blocked.has(id))?"現在対象外の選択曲を先に解除してください。":
-        need<0?"固定曲が目標を超えています。固定を解除してください。":
-        w.selectedOrder.length<=w.goal.count?"目標より多く選択すると2択比較を利用できます。":"";
-    return {ids,need,fixed:[...w.fixed],goal:w.goal.count,reason};
+        remaining<0?"固定曲が目標を超えています。固定を解除してください。":
+        w.selectedOrder.length<=w.goal.count&&(!includeHeld||!activeHeld.length||!remaining)?
+            (includeHeld?"比較したい曲を選択または保留してください。目標を超えた場合は2択で絞り込めます。":"目標より多く選択すると2択比較を利用できます。"):"";
+    return {ids,need,fixed:[...w.fixed],goal:w.goal.count,reason,includeHeld,selected:w.selectedOrder.length,held:activeHeld.length,ignoredHeld:held.length-activeHeld.length};
 }
 function pairCreate(ids,k){
     if(!Array.isArray(ids)||ids.length<1||ids.length>MAX_TARGETS||new Set(ids).size!==ids.length||
-        !ids.every(n=>Number.isSafeInteger(n)&&n>0)||!Number.isInteger(k)||k<0||k>=ids.length)fail("比較候補が不正です。");
+        !ids.every(n=>Number.isSafeInteger(n)&&n>0)||!Number.isInteger(k)||k<0||k>ids.length)fail("比較候補が不正です。");
     const base=2**Math.ceil(Math.log2(ids.length)),nodes=Array(base*2).fill(null);
     const leaves=new Map(ids.map((id,i)=>[id,base+i]));
     ids.forEach((id,i)=>nodes[base+i]=id);
     // Extract whichever side is smaller (best K or worst N-K). This avoids
     // sorting all candidates, especially when only a few need to be removed.
     const worst=k>ids.length/2,required=worst?ids.length-k:k;
-    const p={ids:ids.slice(),k,base,nodes,leaves,pending:Array.from({length:base-1},(_,i)=>i+1),node:0,extracted:[],required,worst,rank:[],done:!k};
-    if(k)pairAdvance(p);return p;
+    const p={ids:ids.slice(),k,base,nodes,leaves,pending:Array.from({length:base-1},(_,i)=>i+1),node:0,extracted:[],required,worst,rank:k===ids.length?ids.slice():[],done:!k||k===ids.length};
+    if(!p.done)pairAdvance(p);return p;
 }
 function pairAdvance(p){
     while(!p.done){
@@ -458,19 +460,21 @@ function pairRestore(ids,k,answers=[]){
     for(const answer of answers)pairStep(p,answer);return p;
 }
 function pairBound(n,k){
-    if(!k)return 0;
+    if(!k||k===n)return 0;
     return n-1+(Math.min(k,n-k)-1)*Math.ceil(Math.log2(n));
 }
 function applyPairFinal(b,action,unavailable){
-    const plan=pairPlan(b,unavailable);
+    const plan=pairPlan(b,unavailable,action.includeHeld===undefined?false:action.includeHeld);
     if(plan.reason)fail(plan.reason);
     if(!Array.isArray(action.ids)||JSON.stringify(action.ids)!==JSON.stringify(plan.ids)||action.need!==plan.need||
         JSON.stringify(action.fixed)!==JSON.stringify(plan.fixed))fail("比較候補が変更されています。最初から比較してください。");
     const p=pairRestore(plan.ids,plan.need,action.answers);
     if(pairQuestion(p))fail("比較がまだ完了していません。");
     const w=structuredClone(b.workspace),before=selectionSnapshot(w),keep=new Set([...plan.fixed,...p.rank]);
-    for(const id of w.selectedOrder)if(!keep.has(id))w.states[id]="held";
+    for(const id of plan.ids)w.states[id]=keep.has(id)?"selected":"held";
     w.selectedOrder=w.selectedOrder.filter(id=>keep.has(id));
+    const existing=new Set(w.selectedOrder);
+    for(const id of plan.ids)if(keep.has(id)&&!existing.has(id))w.selectedOrder.push(id);
     if(w.round&&w.mode==="deep"&&!w.round.dirty)w.round.phase="adjust";
     else if(w.round&&w.mode==="easy")w.round.dirty=true;
     return commitOperation(b,w,before);
