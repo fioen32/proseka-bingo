@@ -41,7 +41,14 @@ function saveDraft(d,{existing=false}={}){
     if(i>=0)checkRevision(next.drafts[i],d.revision);
     else if(existing)throw Error("作成途中カードが削除されています。");
     if(old.cards.some(c=>c.id===d.id))throw Error("カードIDが重複しています。");
-    const saved={...d,revision:uid(),createdAt:d.createdAt||stamp(),updatedAt:stamp()};
+    let name=String(d.name??"").trim();
+    if(!name){
+        const used=new Set([...old.cards,...old.drafts].filter(x=>x.id!==d.id&&x.id!==d.editOf).map(x=>String(x.name||"").trim()));
+        const previous=i>=0?next.drafts[i].name:"";
+        if(/^カード[1-9][0-9]*$/.test(previous)&&!used.has(previous))name=previous;
+        else{let n=1;while(used.has("カード"+n))n++;name="カード"+n;}
+    }
+    const saved={...d,name,revision:uid(),createdAt:d.createdAt||stamp(),updatedAt:stamp()};
     if(saved.editOf&&(!old.cards.some(c=>c.id===saved.editOf)||next.drafts.some(x=>x.id!==saved.id&&x.editOf===saved.editOf)))throw Error("編集元カードの状態が変更されました。");
     if(i<0)next.drafts.push(saved);else next.drafts[i]=saved;
     ensureCapacity(old,next);persist(next);return saved;

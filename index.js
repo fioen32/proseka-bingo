@@ -69,14 +69,10 @@ window.addEventListener("bingo-settings-restored",refreshBingo);refreshBingo();
 
 async function load(){
     try{
-        const songs=await MusicData.load({includeUnavailable:true}),mode=MusicData.eligibilityMode();
-        const unknown=songs.filter(m=>m.isAvailable!==false&&m.isCheerfulEligible==null).length;
-        $("music-count").textContent=songs.length+"曲";
+        const songs=await MusicData.load({includeUnavailable:true});
         $("pool-count").textContent=MusicData.filter(songs).length+"曲";
-        $("pool-label").textContent=mode==="confirmed"?"確認済み抽選対象":mode==="provisional"?"暫定抽選対象":"仮の抽選対象";
-        $("music-status").textContent=mode==="provisional"?
-            "先行公開：管理者が対象外と判断した曲を除いた暫定候補です。チアフルライブの正式な抽選範囲は未確認です（未確認 "+unknown+"曲）。":
-            "選曲対象未確認："+unknown+"曲（"+(mode==="confirmed"?"抽選から除外":"開発用データ")+"）";
+        $("music-status").textContent="";
+        $("music-status").hidden=true;
     }catch(error){$("music-status").textContent="楽曲データを読み込めません。ページを再読み込みしてください。";console.error(error);}
 }
 load();

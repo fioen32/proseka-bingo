@@ -61,7 +61,7 @@ function currentFilters(){
 function currentMode(){return $("new-form").querySelector("input[name=mode]:checked")?.value;}
 function rawGoal(){return $("goal-kind").value==="bingo"?{kind:"bingo",size:Number($("bingo-size").value),free:$("bingo-free").checked}:{kind:"custom",count:$("custom-goal").valueAsNumber};}
 function candidateCount(){return catalog?catalog.targets.filter(t=>S.matches(t,currentFilters())).length:0;}
-function validGoal(){if(!catalog||records.length>=S.LIMIT)return false;try{S.goalSpec(rawGoal(),candidateCount());S.name($("selection-name").value);return true;}catch{return false;}}
+function validGoal(){if(!catalog||records.length>=S.LIMIT)return false;try{S.goalSpec(rawGoal(),candidateCount());if($("selection-name").value.trim())S.name($("selection-name").value);return true;}catch{return false;}}
 function updatePreview(){
     $("order-row").hidden=currentMode()!=="deep";
     const custom=$("goal-kind").value==="custom";$("custom-row").hidden=!custom;$("custom-goal").disabled=!custom;$("bingo-options").hidden=custom;

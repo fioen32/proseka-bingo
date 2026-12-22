@@ -54,6 +54,24 @@ class HomeUITests(unittest.TestCase):
                 p = Page(name)
                 self.assertIn("common.js", p.scripts, name)
                 self.assertIn("common.css", p.styles, name)
+    def test_optional_names_and_simplified_home(self):
+        for file, field in (("create.html","card-name"),("challenge.html","challenge-name"),("selection.html","selection-name")):
+            tag=re.search(r'<input[^>]+id="'+field+r'"[^>]*>', source(file)).group()
+            self.assertNotIn("required",tag)
+            self.assertIn("空欄なら",tag)
+        p=Page("index.html")
+        self.assertIn("pool-count",p.ids)
+        self.assertNotIn("music-count",p.ids)
+        self.assertNotIn("関連サイト",source("index.html"))
+        self.assertIn("updated",p.ids)
+        self.assertIn('data-release-note="announcement"',source("index.html"))
+    def test_pair_dialog_wiring(self):
+        p=Page("selection-edit.html")
+        for key in ("final-pair","pair-dialog","pair-grid","pair-undo","pair-apply","pair-close","pair-discard"):
+            self.assertIn(key,p.ids)
+        needed=set(re.findall(r'\$\("([\w-]+)"\)',source("selection-edit.js")))
+        self.assertTrue(needed<=set(p.ids),needed-set(p.ids))
+        self.assertIn("node tests/selection-pair-smoke.cjs",source(".github/workflows/bingo-ci.yml"))
     def test_dock_offsets_and_motion_setting(self):
         for name in ("common.css", "challenge.css", "selection.css", "play.css"):
             self.assertIn("--site-nav-offset", source(name), name)
@@ -64,7 +82,7 @@ class HomeUITests(unittest.TestCase):
             self.assertIn('setItem("'+key+'"', source("index.js"))
             self.assertIn('getItem("'+key+'"', source(receiver))
             self.assertIn('removeItem("'+key+'"', source(receiver))
-        self.assertIn("v1.1.0：推し曲セレクション追加", source("index.html"))
+        self.assertIn("v1.1.1：選曲・操作性の改善", source("index.html"))
         self.assertIn("v1.0.0 全曲チャレンジ追加", source("updates.html"))
         self.assertIn("node tests/home-ui-smoke.cjs", source(".github/workflows/bingo-ci.yml"))
 

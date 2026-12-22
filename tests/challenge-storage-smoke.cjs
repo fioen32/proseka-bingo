@@ -67,6 +67,7 @@ async function test(label,fn){await fn();console.log("PASS "+label);n++;}
     let a,b,c;
     await test("create persistent eligible snapshot",async()=>{a=await DB.create({name:"最初",songs:rows,mode:"provisional"});assert.equal((await DB.get(a.id)).targets.length,741);assert.equal(a.counts.achieved,0);});
     await test("multiple independent records",async()=>{b=await DB.create({name:"2件目",songs:rows,mode:"confirmed"}).catch(()=>null);assert.equal(b,null);b=await DB.create({name:"2件目",songs:rows,mode:"provisional"});assert.equal((await DB.list()).length,2);});
+    await test("blank challenge names get distinct sequential defaults",async()=>{const x=await DB.create({name:"",songs:rows,mode:"provisional"}),y=await DB.create({name:" ",songs:rows,mode:"provisional"});assert.equal(x.name,"チャレンジ1");assert.equal(y.name,"チャレンジ2");await DB.remove(x.id,x.revision);await DB.remove(y.id,y.revision);});
     await test("metadata edit and optimistic revision guard",async()=>{const old=a;a=await DB.edit(a.id,a.revision,{name:"改名",favorite:true});assert.equal(a.name,"改名");assert(a.favorite);await assert.rejects(DB.edit(a.id,old.revision,{name:"stale"}));});
     await test("opened records track last use",async()=>{await DB.opened(a.id);assert((await DB.get(a.id)).record.lastOpenedAt);});
     await test("atomic play and idempotent retry, separate challenge",async()=>{

@@ -405,15 +405,19 @@ function renderFinal(){
     $("final-count").textContent=info.count+"曲 / 目標 "+info.goal+"曲";
     const messages=[];
     if(!catalogReady)messages.push("楽曲データ確認後に抽選・完成できます。");
-    if(info.excess)messages.push(info.excess+"曲超過しています。曲を減らすか目標曲数を変更してください。");
+    if(info.excess)messages.push(info.excess+"曲超過しています。2択で絞り込む、手動で減らす、目標曲数を変更する方法があります。");
     else if(!info.count)messages.push("1曲以上を選択してください。");
     else if(info.missing)messages.push("目標まで"+info.missing+"曲不足していますが、完成可能です。");
     else messages.push("目標曲数に達しました。");
-    if(info.archived)messages.push("現在対象外の"+info.archived+"曲は過去の情報として保持します。新規ビンゴには利用できません。");
+    if(info.archived)messages.push("現在対象外の"+info.archived+"曲は過去の情報として保持します。新規ビンゴには利用できません。2択比較を使う場合は先に対象外の選択曲を解除してください。");
+    if(b.workspace.fixed.length>b.workspace.goal.count)messages.push("固定曲が目標を超えています。固定を解除するか目標を変更してください。");
     $("final-note").textContent=messages.join(" ");
     const waiting=!allow()||running||settingsBusy();
     $("final-selected").disabled=waiting;$("final-goal").disabled=waiting;$("final-revive").disabled=waiting;
     $("final-draw").disabled=waiting||!catalogReady;
+    const pair=S.pairPlan(b,currentBlocked());
+    $("final-pair").disabled=waiting||!catalogReady||!!pair.reason;
+    $("final-pair").title=pair.reason||"選択済みの曲だけを2択で目標曲数まで絞り込みます。";
     $("final-complete").disabled=waiting||!catalogReady||!info.canComplete;
     $("final-complete").textContent=b.record.editing?"再編集を完成・保存":"選曲を完成させる";
     $("cancel-reedit").disabled=waiting;
@@ -436,6 +440,76 @@ $("draw-form").onsubmit=async e=>{
     e.preventDefault();if($("draw-confirm").disabled)return;
     const includeHeld=$("draw-held").checked;$("draw-dialog").close();
     if(await enqueue("random",current=>DB.randomFinal(current.record.id,current.record.revision,{includeHeld,unavailable:currentBlocked()}),"ランダム抽選を保存しました。"))showList("selected");
+};
+// Comparison answers are a compact separately saved draft. Apply to the
+// actual selection only once, via the same revision-checked undoable operation.
+let pairSession=null,pairState=null,pairBusy=false;
+const pairKey="prosekaSelectionV1:pair:"+id;
+const pairSignature=p=>JSON.stringify([p.ids,p.need,p.fixed]);
+function clearPairStorage(){try{localStorage.removeItem(pairKey);}catch{}}
+function savePair(){
+    try{localStorage.setItem(pairKey,JSON.stringify(pairSession));$("pair-storage-note").textContent="比較の途中経過を自動保存しました。";}
+    catch{$("pair-storage-note").textContent="比較の途中経過を保存できません。ページを閉じると回答が失われます。";}
+}
+function renderPair(){
+    const p=pairState,answers=pairSession.answers,q=S.pairQuestion(p),max=S.pairBound(p.ids.length,p.k);
+    $("pair-progress").textContent="比較 "+answers.length+"回"+(q?"（最大 "+max+"回）":"・完了")+" ／ 固定 "+pairSession.fixed.length+"曲";
+    $("pair-bar").max=Math.max(1,max);$("pair-bar").value=q?answers.length:Math.max(1,max);
+    $("pair-description").textContent=q?"より好きな曲を選んでください。迷ったら直感でOK（PC：1・2キー）。":
+        (p.k+pairSession.fixed.length)+"曲に絞り込めました。結果を反映すると外れた曲は保留になります。";
+    $("pair-grid").replaceChildren();
+    if(q)q.forEach((songId,i)=>{
+        const m=b.targets.find(t=>t.id===songId),button=el("button",undefined,"ms-pair-choice"),art=el("span",undefined,"ms-pair-art"),img=el("img");
+        button.type="button";button.disabled=pairBusy;button.setAttribute("aria-label",(i+1)+"： "+m.title+" を選択");
+        img.alt="";img.src=MusicData.jacketUrl(m);img.onerror=()=>art.replaceChildren(el("span","画像なし"));
+        art.append(img);button.append(art,el("strong",m.title),el("small",m.unit));button.onclick=()=>answerPair(i);$("pair-grid").append(button);
+    });
+    $("pair-undo").disabled=pairBusy||!answers.length;
+    $("pair-apply").hidden=!!q;$("pair-apply").disabled=pairBusy||stale;
+    $("pair-close").disabled=pairBusy;$("pair-discard").disabled=pairBusy;
+}
+function answerPair(choice){
+    if(pairBusy||stale||!pairState||!S.pairQuestion(pairState))return;
+    pairState=S.pairAnswer(pairState,choice);pairSession.answers.push(choice);
+    savePair();renderPair();
+}
+$("final-pair").onclick=()=>{
+    if(!allow()||running||!catalogReady)return;
+    const p=S.pairPlan(b,currentBlocked());if(p.reason)return;
+    const sig=pairSignature(p);
+    pairSession={v:1,signature:sig,fixed:p.fixed,answers:[]};
+    pairState=S.pairCreate(p.ids,p.need);
+    try{
+        const saved=JSON.parse(localStorage.getItem(pairKey)||"null");
+        if(saved?.v===1&&saved.signature===sig&&Array.isArray(saved.answers)){
+            pairState=S.pairRestore(p.ids,p.need,saved.answers);pairSession.answers=saved.answers;
+        }
+    }catch{/* Broken or stale comparison draft cannot affect selection. */}
+    savePair();renderPair();$("pair-dialog").showModal();
+};
+$("pair-undo").onclick=()=>{
+    if(pairBusy||!pairSession.answers.length)return;
+    pairSession.answers.pop();pairState=S.pairRestore(pairState.ids,pairState.k,pairSession.answers);savePair();renderPair();
+};
+$("pair-close").onclick=()=>$("pair-dialog").close();
+$("pair-discard").onclick=()=>{
+    if(pairBusy||!confirm("比較回答だけを破棄しますか？ 元の選曲は変わりません。"))return;
+    clearPairStorage();$("pair-dialog").close();
+};
+$("pair-dialog").addEventListener("cancel",e=>{if(pairBusy)e.preventDefault();});
+$("pair-dialog").addEventListener("keydown",e=>{
+    if(!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&["1","2"].includes(e.key)){e.preventDefault();answerPair(Number(e.key)-1);}
+});
+$("pair-apply").onclick=async()=>{
+    if(pairBusy||running||!allow()||!pairState?.done)return;
+    if(!confirm("比較結果を反映しますか？ 選外曲は保留になり、取り消しもできます。"))return;
+    pairBusy=true;renderPair();
+    const action={kind:"pair-final",scope:"list",ids:pairState.ids,need:pairState.k,fixed:pairSession.fixed,answers:pairSession.answers.slice()};
+    try{
+        if(await enqueue("action",current=>DB.operate(current.record.id,current.record.revision,action,{unavailable:currentBlocked()}),"2択比較の結果を保存しました。")){
+            clearPairStorage();$("pair-dialog").close();showList("selected");
+        }else $("pair-storage-note").textContent=$("status").textContent;
+    }finally{pairBusy=false;renderPair();}
 };
 function saveMethod(){return $("finish-form").querySelector('input[name="save-method"]:checked').value;}
 function renderSaveMethod(){

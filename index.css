@@ -45,7 +45,7 @@
 .info-grid p{font-size:14px;margin:10px 0;color:var(--subtext)}
 .info-grid .notice-heading{color:var(--text)}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.stats>div{background:var(--background);padding:12px;border-radius:10px}
+.stats.stats-single{grid-template-columns:1fr}.stats>div{background:var(--background);padding:12px;border-radius:10px}
 .stats span{display:block;font-size:12px;color:var(--subtext)}
 .stats strong{display:block;font-size:clamp(21px,4vw,28px);color:var(--primary-dark);line-height:1.4}
 .home .support-footer{justify-content:center;text-align:center;margin:0;padding:6px 4px 14px}

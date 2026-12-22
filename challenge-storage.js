@@ -102,8 +102,10 @@ function get(id){return transaction(["challenges","targets","summaries","events"
 async function create({name,songs,mode,metadata={}}){
     const at=S.now();
     const targets=S.snapshot(songs,mode,at);
-    const bundle=S.newRecord({name,targets,mode,metadata,at});
-    return transaction(["challenges","targets","summaries"],"readwrite",t=>insert(t,bundle));
+    return transaction(["challenges","targets","summaries"],"readwrite",async t=>{
+        const label=S.automaticName(name??"",await t.all("challenges"),"チャレンジ");
+        return insert(t,S.newRecord({name:label,targets,mode,metadata,at}));
+    });
 }
 function edit(id,revision,patch) {
     return transaction(["challenges"],"readwrite",async t=>{

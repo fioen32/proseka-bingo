@@ -86,7 +86,10 @@ async function save(t,b,{targets=false,result=false}={}){
 }
 const list=()=>transaction(["selections"],"readonly",t=>t.all("selections"));
 const get=id=>transaction(BUNDLE,"readonly",t=>bundle(t,id));
-function create(opts){return transaction(BUNDLE,"readwrite",t=>insert(t,S.create(opts)));}
+function create(opts){return transaction(BUNDLE,"readwrite",async t=>{
+    const label=ChallengeState.automaticName(opts.name??"",await t.all("selections"),"セレクション");
+    return insert(t,S.create({...opts,name:label}));
+});}
 function edit(id,revision,patch){
     return transaction(BUNDLE,"readwrite",async t=>{
         const b=await bundle(t,id);checkRevision(b.record,revision);
@@ -190,7 +193,7 @@ function remove(id,revision){
     return transaction(BUNDLE,"readwrite",async t=>{
         const r=await record(t,id);checkRevision(r,revision);
         for(const table of BUNDLE)await t.del(table,id);
-    });
+    }).then(value=>{try{localStorage.removeItem("prosekaSelectionV1:pair:"+id);}catch{}return value;});
 }
 function getSettings(key){return transaction(["settings"],"readonly",async t=>(await t.get("settings",key))?.value??null);}
 function saveSettings(key,value){if(!D.validKey(key))return Promise.reject(Error("設定キーが不正です。"));return transaction(["settings"],"readwrite",t=>t.put("settings",{key,value}),false);}
