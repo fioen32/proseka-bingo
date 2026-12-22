@@ -76,7 +76,7 @@
 <section id="final-panel" class="panel ms-final-panel" hidden>
 <div class="ms-editor-heading"><h2>最終選曲</h2><button id="final-selected" class="btn" type="button">選択曲を確認</button></div>
 <p id="final-count" class="ms-final-count"></p><p id="final-note" class="ms-muted"></p>
-<div class="ms-tools"><button id="final-draw" class="btn" type="button">候補からランダム抽選</button><button id="final-goal" class="btn" type="button">目標曲数を変更</button><button id="final-revive" class="btn" type="button">敗者復活</button></div>
+<div class="ms-tools"><button id="final-pair" class="btn btn-primary" type="button">2択で絞り込む</button><button id="final-draw" class="btn" type="button">候補からランダム抽選</button><button id="final-goal" class="btn" type="button">目標曲数を変更</button><button id="final-revive" class="btn" type="button">敗者復活</button></div>
 <div class="ms-final-actions"><button id="final-complete" type="button" class="btn btn-primary">選曲を完成させる</button></div>
 </section>
 <section id="songs-panel" class="panel" hidden>
@@ -133,6 +133,15 @@
 <p class="ms-muted">固定以外の選択曲は抽選結果に置き換わります。取り消し可能です。</p>
 <div class="ms-actions"><button type="button" class="btn" id="draw-cancel">キャンセル</button><button type="submit" class="btn btn-primary" id="draw-confirm">抽選する</button></div>
 </form></dialog>
+<dialog id="pair-dialog" class="ms-dialog ms-pair-dialog" aria-labelledby="pair-title">
+<h2 id="pair-title">2択で推し曲を絞り込む</h2>
+<p id="pair-progress" role="status" class="ms-muted"></p>
+<progress id="pair-bar" max="1" value="0" aria-label="比較候補の処理状況"></progress>
+<p id="pair-description">より好きな曲を1つ選んでください。</p>
+<div class="ms-pair-grid" id="pair-grid"></div>
+<p id="pair-storage-note" class="ms-muted" role="status"></p>
+<div class="ms-actions"><button type="button" class="btn" id="pair-undo">1つ戻る</button><button type="button" class="btn" id="pair-discard">比較を破棄</button><button type="button" class="btn" id="pair-close">閉じる・後で再開</button><button type="button" class="btn btn-primary" id="pair-apply" hidden>結果を反映する</button></div>
+</dialog>
 <dialog id="finish-dialog" class="ms-dialog" aria-labelledby="finish-title"><form id="finish-form">
 <h2 id="finish-title">完成内容の確認</h2><p id="finish-info" class="ms-status"></p>
 <div id="save-choice" hidden><fieldset><legend>保存方法</legend><label class="ms-option"><input type="radio" name="save-method" value="overwrite" checked> 元の完成結果に上書き</label><label class="ms-option"><input type="radio" name="save-method" value="copy"> 別名で新しいセレクションとして保存</label></fieldset>

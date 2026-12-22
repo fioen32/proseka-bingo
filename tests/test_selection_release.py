@@ -72,7 +72,7 @@ class SelectionReleaseTests(unittest.TestCase):
 
     def test_feature_branch_is_tested_and_release_gated(self):
         workflow = source(".github/workflows/bingo-ci.yml")
-        self.assertIn("branches: [main, feature/music-selection]", workflow)
+        self.assertIn("branches: [main, feature/music-selection, fix/selection-usability]", workflow)
         self.assertIn("node tests/selection-smoke.cjs", workflow)
         self.assertIn("node tests/selection-storage-smoke.cjs", workflow)
         self.assertIn("node tests/selection-action-smoke.cjs", workflow)

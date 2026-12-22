@@ -310,6 +310,10 @@ function operate(b,action,{unavailable=[],random=Math.random}={}){
     if(b.workspace.mode==="deep"&&!["page","list","round"].includes(action.scope))fail("かんたんモードの操作は一覧から行ってください。");
     if(b.workspace.mode==="easy"&&["page","round"].includes(action.scope))fail("じっくりモードに切り替えてください。");
     if(action.scope==="round"&&!["undo","redo"].includes(action.kind))return roundOperate(b,action,unavailable,random);
+    if(action.kind==="pair-final"){
+        if(b.workspace.mode==="deep"&&(b.workspace.stage!=="adjust"||action.scope!=="list"))fail("最終調整に進んでください。");
+        return applyPairFinal(b,action,unavailable);
+    }
     const w=structuredClone(b.workspace),before=selectionSnapshot(w);
     if(action.kind==="undo"||action.kind==="redo"){
         const undo=action.kind==="undo",from=undo?w.undo:w.redo,to=undo?w.redo:w.undo;
@@ -391,6 +395,84 @@ function randomFinal(b,{includeHeld=false,unavailable=[],random=Math.random}={})
     if(w.round&&w.mode==="deep"&&!w.round.dirty)w.round.phase="adjust";
     else if(w.round&&w.mode==="easy")w.round.dirty=true;
     if(JSON.stringify(before)===JSON.stringify(selectionSnapshot(w)))return b;
+    return commitOperation(b,w,before);
+}
+// Optional top-K pairwise narrowing of the songs already selected. Fixed
+// songs are guaranteed a place; no unselected songs enter this comparison.
+function pairPlan(b,unavailable=[]){
+    const w=b.workspace,blocked=availability(b,unavailable),fixed=new Set(w.fixed);
+    const ids=w.selectedOrder.filter(id=>!fixed.has(id)),need=w.goal.count-fixed.size;
+    const reason=w.selectedOrder.some(id=>blocked.has(id))?"現在対象外の選択曲を先に解除してください。":
+        need<0?"固定曲が目標を超えています。固定を解除してください。":
+        w.selectedOrder.length<=w.goal.count?"目標より多く選択すると2択比較を利用できます。":"";
+    return {ids,need,fixed:[...w.fixed],goal:w.goal.count,reason};
+}
+function pairCreate(ids,k){
+    if(!Array.isArray(ids)||ids.length<1||ids.length>MAX_TARGETS||new Set(ids).size!==ids.length||
+        !ids.every(n=>Number.isSafeInteger(n)&&n>0)||!Number.isInteger(k)||k<0||k>=ids.length)fail("比較候補が不正です。");
+    const base=2**Math.ceil(Math.log2(ids.length)),nodes=Array(base*2).fill(null);
+    const leaves=new Map(ids.map((id,i)=>[id,base+i]));
+    ids.forEach((id,i)=>nodes[base+i]=id);
+    // Extract whichever side is smaller (best K or worst N-K). This avoids
+    // sorting all candidates, especially when only a few need to be removed.
+    const worst=k>ids.length/2,required=worst?ids.length-k:k;
+    const p={ids:ids.slice(),k,base,nodes,leaves,pending:Array.from({length:base-1},(_,i)=>i+1),node:0,extracted:[],required,worst,rank:[],done:!k};
+    if(k)pairAdvance(p);return p;
+}
+function pairAdvance(p){
+    while(!p.done){
+        while(p.pending.length){
+            const node=p.pending.pop(),left=p.nodes[node*2],right=p.nodes[node*2+1];
+            if(left!==null&&right!==null){p.node=node;return;}
+            p.nodes[node]=left??right;
+        }
+        const id=p.nodes[1];
+        if(id===null)fail("比較候補が不足しています。");
+        p.extracted.push(id);
+        if(p.extracted.length===p.required){
+            const extracted=new Set(p.extracted);
+            p.rank=p.ids.filter(id=>p.worst?!extracted.has(id):extracted.has(id));
+            p.node=0;p.done=true;return;
+        }
+        let leaf=p.leaves.get(id);p.nodes[leaf]=null;
+        for(let i=Math.floor(leaf/2);i>=1;i=Math.floor(i/2))p.pending.unshift(i);
+        // Recalculate only the removed song's path to the root.
+    }
+}
+function pairQuestion(p){
+    return p.done?null:[p.nodes[p.node*2],p.nodes[p.node*2+1]];
+}
+function pairStep(p,choice){
+    if(![0,1].includes(choice)||!pairQuestion(p))fail("比較回答が不正です。");
+    const side=p.worst?1-choice:choice;
+    p.nodes[p.node]=p.nodes[p.node*2+side];
+    pairAdvance(p);return p;
+}
+function pairAnswer(p,choice){
+    return pairStep({...p,nodes:p.nodes.slice(),pending:p.pending.slice(),extracted:p.extracted.slice()},choice);
+}
+// Replay only small integer answers, never trust a serialized result.
+function pairRestore(ids,k,answers=[]){
+    const p=pairCreate(ids,k);
+    if(!Array.isArray(answers)||answers.length>pairBound(ids.length,k))fail("比較履歴が不正です。");
+    for(const answer of answers)pairStep(p,answer);return p;
+}
+function pairBound(n,k){
+    if(!k)return 0;
+    return n-1+(Math.min(k,n-k)-1)*Math.ceil(Math.log2(n));
+}
+function applyPairFinal(b,action,unavailable){
+    const plan=pairPlan(b,unavailable);
+    if(plan.reason)fail(plan.reason);
+    if(!Array.isArray(action.ids)||JSON.stringify(action.ids)!==JSON.stringify(plan.ids)||action.need!==plan.need||
+        JSON.stringify(action.fixed)!==JSON.stringify(plan.fixed))fail("比較候補が変更されています。最初から比較してください。");
+    const p=pairRestore(plan.ids,plan.need,action.answers);
+    if(pairQuestion(p))fail("比較がまだ完了していません。");
+    const w=structuredClone(b.workspace),before=selectionSnapshot(w),keep=new Set([...plan.fixed,...p.rank]);
+    for(const id of w.selectedOrder)if(!keep.has(id))w.states[id]="held";
+    w.selectedOrder=w.selectedOrder.filter(id=>keep.has(id));
+    if(w.round&&w.mode==="deep"&&!w.round.dirty)w.round.phase="adjust";
+    else if(w.round&&w.mode==="easy")w.round.dirty=true;
     return commitOperation(b,w,before);
 }
 function completionInfo(b,unavailable=[]){
@@ -476,5 +558,5 @@ function ordered(rows,{query="",filter="all",sort="updatedAt",favoriteOnly=false
     return rows.filter(r=>(!q||normalize(r.name).includes(q))&&(filter==="all"||r.status===filter)&&(!favoriteOnly||r.favorite))
       .sort((a,b)=>(sort==="selected"?b.counts.selected-a.counts.selected:String(b[sort==="createdAt"?"createdAt":"updatedAt"]).localeCompare(String(a[sort==="createdAt"?"createdAt":"updatedAt"])))||a.id.localeCompare(b.id));
 }
-window.MusicSelectionState=Object.freeze({LIMIT,VERSION,HISTORY_LIMIT,PAGE_SIZE,SONG_STATES,name,modeLabel,filters,matches,targetRows,goal,required,goalSpec,search,viewOptions,songState,visibleRows,progress,roundStats,pageIds,operate,drawPlan,randomFinal,completionInfo,finish,beginEdit,cancelEdit,copyBundle,finishCopy,resultRows,breakdown,compare,editable,capacity,counts,create,sourceIds,validateBundle,revise,configure,catalogPlan,reviewCatalog,ordered});
+window.MusicSelectionState=Object.freeze({LIMIT,VERSION,HISTORY_LIMIT,PAGE_SIZE,SONG_STATES,name,modeLabel,filters,matches,targetRows,goal,required,goalSpec,search,viewOptions,songState,visibleRows,progress,roundStats,pageIds,operate,drawPlan,randomFinal,pairPlan,pairCreate,pairQuestion,pairAnswer,pairRestore,pairBound,completionInfo,finish,beginEdit,cancelEdit,copyBundle,finishCopy,resultRows,breakdown,compare,editable,capacity,counts,create,sourceIds,validateBundle,revise,configure,catalogPlan,reviewCatalog,ordered});
 })();

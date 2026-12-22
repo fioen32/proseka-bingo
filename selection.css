@@ -145,3 +145,16 @@
 .ms-edit-dock{grid-template-columns:repeat(5,minmax(0,1fr))}
 .ms-edit-dock:has(#final-jump[hidden]){grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:400px){.ms-manager-overview strong{font-size:18px}.ms-edit-dock .btn{font-size:11px}}
+
+/* Pairwise narrowing: two large, equally weighted touch targets. */
+.ms-pair-dialog{width:min(640px,calc(100% - 24px))}
+.ms-pair-dialog progress{width:100%;accent-color:var(--primary-dark)}
+.ms-pair-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.ms-pair-choice{border:1px solid var(--border);background:var(--background);color:var(--text);border-radius:12px;display:flex;flex-direction:column;gap:6px;align-items:stretch;padding:10px;min-width:0;cursor:pointer;font:inherit;overflow-wrap:anywhere}
+.ms-pair-choice:hover,.ms-pair-choice:focus-visible{border-color:var(--primary-dark);outline:2px solid var(--primary-dark);outline-offset:2px}
+.ms-pair-choice img,.ms-pair-art{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:var(--primary-light)}
+.ms-pair-art{display:grid;place-items:center;overflow:hidden}
+.ms-pair-choice strong{font-size:clamp(12px,3vw,17px);line-height:1.45}
+.ms-pair-choice small{color:var(--subtext);font-size:11px}
+.ms-pair-dialog .ms-actions{margin-top:12px}
+@media(max-width:600px){.ms-pair-grid{gap:8px}.ms-pair-choice{padding:7px}.ms-pair-dialog .ms-actions .btn{flex:1 1 42%}}

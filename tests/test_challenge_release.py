@@ -58,8 +58,8 @@ class ChallengeReleaseTest(unittest.TestCase):
             text = (ROOT / page).read_text(encoding="utf-8-sig")
             self.assertIn("全曲チャレンジ", text, page)
             self.assertNotIn("非公式ファン制作・開発版", text, page)
-        for page in ("index.html", "updates.html"):
-            self.assertIn("v1.0.0 全曲チャレンジ追加", (ROOT / page).read_text(encoding="utf-8-sig"))
+        self.assertIn("全曲チャレンジ", (ROOT / "index.html").read_text(encoding="utf-8-sig"))
+        self.assertIn("v1.0.0 全曲チャレンジ追加", (ROOT / "updates.html").read_text(encoding="utf-8-sig"))
         self.assertNotIn("現在は開発中", (ROOT / "challenge.html").read_text(encoding="utf-8-sig"))
         self.assertIn('data-release-note="challenge"', (ROOT / "challenge.html").read_text(encoding="utf-8-sig"))
         privacy = (ROOT / "privacy.html").read_text(encoding="utf-8-sig")

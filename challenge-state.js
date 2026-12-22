@@ -19,6 +19,12 @@ function name(value) {
     if (!s || Array.from(s).length > MAX_NAME || /[\x00-\x1f\x7f]/.test(s)) fail("チャレンジ名は1〜80文字で入力してください。");
     return s;
 }
+function automaticName(value, rows, prefix) {
+    if(typeof value !== "string" || value.trim()) return name(value);
+    const used=new Set(rows.map(r=>String(r.name||"").trim()));
+    let i=1;while(used.has(prefix+i))i++;
+    return prefix+i;
+}
 function derivedName(base, suffix) {
     return name(Array.from(base).slice(0, MAX_NAME - Array.from(suffix).length).join("") + suffix);
 }
@@ -339,6 +345,6 @@ function filterTargets(targets,summary,prefs={}){
 function labelMode(mode) {
     return mode==="confirmed"?"確認済み選曲対象":mode==="provisional"?"暫定選曲対象":"開発用選曲対象";
 }
-window.ChallengeState=Object.freeze({LIMIT,VERSION,MAX_NAME,now,uid,validKey,name,derivedName,requireCapacity,snapshot,
+window.ChallengeState=Object.freeze({LIMIT,VERSION,MAX_NAME,now,uid,validKey,name,automaticName,derivedName,requireCapacity,snapshot,
     blank,counts,newRecord,status,revise,ordered,mostRecent,applyPlay,clearMark,track,replay,groups,award,nextMilestone,catalogPlan,applyReset,effectiveLog,checkpointSummary,jstDay,todayCount,elapsed,PLAY_DEFAULTS,playPreferences,rememberSearch,filterTargets,labelMode});
 })();
