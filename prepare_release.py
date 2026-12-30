@@ -67,8 +67,9 @@ def manifest(root: Path, *, mode="confirmed", now=None):
                   "metadata.json: music data checksum mismatch")
     if "musicCount" in meta:
         u.require(meta["musicCount"] == len(rows), "metadata.json: music count mismatch")
-    pending = u.missing_images(root, rows)
+    pending, placeholders = u.jacket_inventory(root, rows)
     u.require(not pending, "Missing jacket images: " + ", ".join(pending))
+    u.validate_jacket_metadata(meta, placeholders)
     jackets = sorted({f'jackets/{r["jacket"]}.png' for r in rows})
     return [*WEB_FILES, "data/musics.json", "data/metadata.json", *jackets]
 

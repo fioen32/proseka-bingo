@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -81,6 +82,24 @@ class ReleaseTest(unittest.TestCase):
         for mode in ("development", "provisional", "confirmed"):
             with self.assertRaises(u.UpdateError):
                 p.manifest(self.root, mode=mode, now=NOW)
+
+    def test_declared_placeholder_allowed_but_mismatch_blocked(self):
+        image=self.root/"jackets/jacket_s_001.png"
+        image.write_bytes(u.placeholder_bytes())
+        with self.assertRaises(u.UpdateError):
+            self.validate()
+        meta=self.root/"data/metadata.json"
+        value=json.loads(meta.read_text(encoding="utf-8"))
+        value["placeholderJackets"]=[image.name]
+        meta.write_bytes(u.json_bytes(value))
+        p.build(self.root,self.out,now=NOW)
+        self.assertEqual((self.out/"jackets"/image.name).read_bytes(),u.placeholder_bytes())
+        image.write_bytes(png())
+        with self.assertRaises(u.UpdateError):
+            self.validate()
+        image.unlink()
+        with self.assertRaises(u.UpdateError):
+            self.validate()
 
 if __name__ == "__main__":
     unittest.main()

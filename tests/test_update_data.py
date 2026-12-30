@@ -198,5 +198,80 @@ class UpdateTest(unittest.TestCase):
         rows,_=u.build_candidate(self.old,[raw(1),raw(2)],NOW)
         self.assertIs(rows[0]["isAvailable"],False)
 
+    def test_23_new_missing_images_are_placeholders_without_network(self):
+        self.set_source([raw(i) for i in range(1,6)])
+        with patch.object(u,"fetch_bytes",side_effect=AssertionError("Must not contact image server")):
+            self.assertTrue(self.update(placeholder_missing=True,jacket_template="https://example.test/{jacket}.png"))
+        self.assertEqual((self.root/"jackets/jacket_s_001.png").read_bytes(),png())
+        rows=json.loads(self.music.read_text(encoding="utf-8"))
+        meta=json.loads(self.meta.read_text(encoding="utf-8"))
+        self.assertEqual(len(rows),5)
+        self.assertEqual(meta["placeholderJackets"],[f"jacket_s_{i:03}.png" for i in range(3,6)])
+        self.assertEqual(meta["sha256"],u.hashlib.sha256(self.music.read_bytes()).hexdigest())
+        self.assertIs(rows[1]["isCheerfulEligible"],False)
+        self.assertEqual(rows[1]["cheerfulExclusionReason"],"テスト理由")
+        for i in range(3,6):
+            self.assertIsNone(rows[i-1]["isCheerfulEligible"])
+            self.assertEqual((self.root/"jackets"/f"jacket_s_{i:03}.png").read_bytes(),u.placeholder_bytes())
+        u.run_update(self.root,"check",now=NOW)
+        before=(self.music.read_bytes(),self.meta.read_bytes())
+        with patch.object(u,"fetch_bytes",side_effect=AssertionError("No network")):
+            self.assertFalse(self.update(placeholder_missing=True))
+        self.assertEqual(before,(self.music.read_bytes(),self.meta.read_bytes()))
+
+    def test_24_offline_real_image_replacement(self):
+        self.set_source([raw(1),raw(2),raw(3)])
+        self.update(placeholder_missing=True)
+        before=self.music.read_bytes()
+        self.image(3)
+        with self.assertRaises(u.UpdateError):
+            u.run_update(self.root,"check",now=NOW)
+        with patch.object(u,"fetch_bytes",side_effect=AssertionError("No network")):
+            self.assertTrue(u.run_update(self.root,"refresh-jackets",now=NOW+u.timedelta(seconds=1)))
+            self.assertFalse(u.run_update(self.root,"refresh-jackets",now=NOW+u.timedelta(seconds=2)))
+        self.assertEqual(self.music.read_bytes(),before)
+        self.assertEqual(json.loads(self.meta.read_text(encoding="utf-8"))["placeholderJackets"],[])
+        u.run_update(self.root,"check",now=NOW)
+        self.assertFalse(self.update(placeholder_missing=True))
+        self.assertEqual((self.root/"jackets/jacket_s_003.png").read_bytes(),png())
+
+    def test_25_missing_old_image_blocks_placeholder_mode(self):
+        self.set_source([raw(1),raw(2),raw(3)])
+        (self.root/"jackets/jacket_s_001.png").unlink()
+        with self.assertRaises(u.UpdateError): self.update(placeholder_missing=True)
+        self.unchanged()
+        self.assertFalse((self.root/"jackets/jacket_s_003.png").exists())
+
+    def test_26_corrupt_old_image_blocks_placeholder_mode(self):
+        self.set_source([raw(1),raw(2),raw(3)])
+        (self.root/"jackets/jacket_s_001.png").write_bytes(b"bad")
+        with self.assertRaises(u.UpdateError): self.update(placeholder_missing=True)
+        self.unchanged()
+
+    def test_27_undeclared_placeholder_rejected(self):
+        self.set_source([raw(1),raw(2),raw(3)])
+        (self.root/"jackets/jacket_s_001.png").write_bytes(u.placeholder_bytes())
+        with self.assertRaises(u.UpdateError): self.update(placeholder_missing=True)
+        with self.assertRaises(u.UpdateError): u.run_update(self.root,"refresh-jackets",now=NOW)
+        self.unchanged()
+
+    def test_28_placeholder_transaction_rolls_back(self):
+        self.set_source([raw(i) for i in range(1,6)])
+        real=u.atomic_write
+        def error(path,data):
+            if path == self.meta: raise OSError("simulated failure")
+            real(path,data)
+        with patch.object(u,"atomic_write",side_effect=error):
+            with self.assertRaises(OSError): self.update(placeholder_missing=True)
+        self.unchanged()
+        self.assertEqual(len(list((self.root/"jackets").glob("*.png"))),2)
+
+    def test_29_preview_never_generates_images(self):
+        self.set_source([raw(1),raw(2),raw(3)])
+        with patch.object(u,"fetch_bytes",side_effect=AssertionError("No network")):
+            self.assertFalse(self.update("preview",placeholder_missing=True))
+        self.unchanged()
+        self.assertFalse((self.root/"jackets/jacket_s_003.png").exists())
+
 if __name__ == "__main__":
     unittest.main()

@@ -194,22 +194,66 @@ def validate_png(data, label):
     raise UpdateError(f"{label}: PNG終端なし")
 
 
-def missing_images(root, rows, staged=None):
+def placeholder_bytes():
+    data = read_bytes(ROOT / "jacket-placeholder.png", MAX_IMAGE)
+    require(hashlib.sha256(data).hexdigest() == "b56ec635dca36de9e90ddc93d875725edb76b67189d1d0e0f3d073695655d07f",
+            "仮画像テンプレートが変更されています。元のファイルを復元してください")
+    validate_png(data, "仮画像テンプレート")
+    return data
+
+
+def jacket_inventory(root, rows, staged=None):
+    """Validate every referenced image; distinguish the exact bundled placeholder."""
     pending = {}
+    placeholders = []
+    seen = set()
+    placeholder = placeholder_bytes()
     for m in rows:
         name = m["jacket"] + ".png"
-        if name in pending:
+        if name in seen:
             continue
+        seen.add(name)
         path = root / "jackets" / name
         staged_path = staged / name if staged is not None else None
-        if path.exists():
+        if path.exists() or path.is_symlink():
             require(path.is_file() and not path.is_symlink(), f"{name}: 通常ファイルではありません")
-            validate_png(read_bytes(path, MAX_IMAGE), name)
+            data = read_bytes(path, MAX_IMAGE)
         elif staged_path is not None and staged_path.is_file():
-            validate_png(read_bytes(staged_path, MAX_IMAGE), name)
+            require(not staged_path.is_symlink(), f"{name}: 通常ファイルではありません")
+            data = read_bytes(staged_path, MAX_IMAGE)
         else:
             pending[name] = (m["id"], m["title"])
-    return pending
+            continue
+        validate_png(data, name)
+        if data == placeholder:
+            placeholders.append(name)
+    return pending, sorted(placeholders)
+
+
+def missing_images(root, rows, staged=None):
+    return jacket_inventory(root, rows, staged)[0]
+
+
+def declared_placeholders(meta):
+    require(isinstance(meta, dict), "メタデータが不正です")
+    names = meta.get("placeholderJackets", [])
+    require(isinstance(names, list) and all(
+        isinstance(n, str) and n.endswith(".png") and NAME.fullmatch(n[:-4])
+        for n in names), "仮画像一覧が不正です")
+    require(names == sorted(set(names)), "仮画像一覧に重複または順序不正があります")
+    return names
+
+
+def validate_jacket_metadata(meta, placeholders):
+    require(declared_placeholders(meta) == placeholders,
+            "仮画像一覧が一致しません。正式画像への差し替え後は --refresh-jackets を実行してください。")
+
+
+def stage_placeholders(pending, staged):
+    data = placeholder_bytes()
+    for name in pending:
+        (staged / name).write_bytes(data)
+    print(f"仮画像を用意: {len(pending)}枚（画像取得先への通信なし）")
 
 
 def https_url(url):
@@ -292,8 +336,11 @@ def backup_and_commit(root, old_bytes, old_metadata, candidate, staged, now, *, 
     same = old_rows == candidate
     old_meta = parse_json(old_metadata, "既存メタデータ") if old_metadata is not None else {}
     require(isinstance(old_meta, dict), "既存メタデータが不正です")
+    pending, placeholders = jacket_inventory(root, candidate, staged)
+    require(not pending, "不足画像があるため更新を中止します")
+    previous_placeholders = declared_placeholders(old_meta)
     # Do not churn the repository daily when nothing changes.
-    if same and old_meta.get("updatedAt") and not list(staged.glob("*.png")):
+    if same and old_meta.get("updatedAt") and not list(staged.glob("*.png")) and previous_placeholders == placeholders:
         print("変更なし。正式データ・最終更新日時はそのままです。")
         return False
     new_meta = dict(old_meta)
@@ -301,6 +348,7 @@ def backup_and_commit(root, old_bytes, old_metadata, candidate, staged, now, *, 
                     availableCount=sum(m["isAvailable"] for m in candidate),
                     confirmedCount=sum(m["isAvailable"] and m["isCheerfulEligible"] is True for m in candidate),
                     unknownCount=sum(m["isAvailable"] and m["isCheerfulEligible"] is None for m in candidate),
+                    placeholderJackets=placeholders,
                     sha256=hashlib.sha256(new_data if not same else old_bytes).hexdigest())
     backup = root / "backups" / now.strftime("update_%Y%m%d_%H%M%S_%f")
     backup.mkdir(parents=True, exist_ok=False)
@@ -340,11 +388,11 @@ def backup_and_commit(root, old_bytes, old_metadata, candidate, staged, now, *, 
             raise UpdateError(f"復旧に失敗しました。バックアップを確認してください: {backup}") from rollback_error
         raise error
     print(f"バックアップ: {backup}")
-    print("正式データ・最終更新日時を保存しました。")
+    print(f"正式データ・最終更新日時を保存しました。仮画像: {len(placeholders)}枚")
     return True
 
 
-def run_update(root, mode, *, source_file=None, source_url=DEFAULT_SOURCE, jacket_template="", now=None):
+def run_update(root, mode, *, source_file=None, source_url=DEFAULT_SOURCE, jacket_template="", placeholder_missing=False, now=None):
     now = now or datetime.now(JST)
     path = root / "data" / "musics.json"
     meta = root / "data" / "metadata.json"
@@ -352,14 +400,38 @@ def run_update(root, mode, *, source_file=None, source_url=DEFAULT_SOURCE, jacke
     old = parse_json(old_bytes, "既存データ")
     validate_rows(old, now.date())
     if mode == "check":
-        pending = missing_images(root, old)
+        pending, placeholders = jacket_inventory(root, old)
         require(not pending, "正式データに不足画像があります: " + ", ".join(pending))
-        print(f"正式データ検証成功: {len(old)}曲 / 画像不足0件")
+        old_meta = parse_json(read_bytes(meta), "既存メタデータ") if meta.exists() else {}
+        validate_jacket_metadata(old_meta, placeholders)
+        print(f"正式データ検証成功: {len(old)}曲 / ファイル不足0件 / 仮画像{len(placeholders)}枚")
         return False
+    if mode == "refresh-jackets":
+        # Offline reconciliation after a manually supplied real jacket replaces a placeholder.
+        with update_lock(root):
+            require(path.read_bytes() == old_bytes, "処理前に正式データが変更されました")
+            old_metadata = read_bytes(meta)
+            old_meta = parse_json(old_metadata, "既存メタデータ")
+            previous = declared_placeholders(old_meta)
+            if "musicCount" in old_meta:
+                require(old_meta["musicCount"] == len(old), "楽曲数不一致")
+            if "sha256" in old_meta:
+                require(old_meta["sha256"] == hashlib.sha256(old_bytes).hexdigest(), "楽曲データのチェックサム不一致")
+            pending, placeholders = jacket_inventory(root, old)
+            require(not pending, "正式データに不足画像があります: " + ", ".join(pending))
+            require(set(placeholders) <= set(previous), "未登録の仮画像があります")
+            with tempfile.TemporaryDirectory(prefix="bingo-jackets-") as temp:
+                return backup_and_commit(root, old_bytes, old_metadata, old, Path(temp), now)
     require(mode in ("preview", "apply"), "処理モード不正")
     def process():
         old_metadata = read_bytes(meta) if meta.exists() else None
         require(path.read_bytes() == old_bytes, "処理前に正式データが変更されました")
+        if placeholder_missing:
+            # Never silently replace a missing/corrupt previously published jacket.
+            old_missing, old_placeholders = jacket_inventory(root, old)
+            require(not old_missing, "既存の公開画像が不足しています。復旧してください: " + ", ".join(old_missing))
+            old_meta = parse_json(old_metadata, "既存メタデータ") if old_metadata is not None else {}
+            validate_jacket_metadata(old_meta, old_placeholders)
         raw = parse_json(read_bytes(source_file) if source_file is not None else fetch_bytes(source_url, MAX_JSON), "取得元")
         candidate, future = build_candidate(old, raw, now)
         old_by = {m["id"]: m for m in old}
@@ -381,7 +453,11 @@ def run_update(root, mode, *, source_file=None, source_url=DEFAULT_SOURCE, jacke
         with tempfile.TemporaryDirectory(prefix="bingo-update-") as temp:
             staged = Path(temp)
             if pending:
-                download_missing(pending, staged, jacket_template)
+                if placeholder_missing:
+                    # This branch does not contact ANY image server, even when a template is configured.
+                    stage_placeholders(pending, staged)
+                else:
+                    download_missing(pending, staged, jacket_template)
             require(not missing_images(root, candidate, staged), "不足画像があるため更新を中止します")
             return backup_and_commit(root, old_bytes, old_metadata, candidate, staged, now)
     if mode == "preview":
@@ -393,17 +469,21 @@ def run_update(root, mode, *, source_file=None, source_url=DEFAULT_SOURCE, jacke
 def main():
     parser = argparse.ArgumentParser(description="楽曲データ安全更新")
     modes = parser.add_mutually_exclusive_group(required=True)
-    for name, help_text in (("check", "現在の正式データを検証（通信なし）"), ("preview", "最新情報との差分確認（保存なし）"), ("apply", "すべて検証後に正式反映")):
+    for name, help_text in (("check", "現在の正式データを検証（通信なし）"), ("preview", "最新情報との差分確認（保存なし）"), ("apply", "すべて検証後に正式反映"), ("refresh-jackets", "手動差し替え後の仮画像一覧を更新（通信なし）")):
         modes.add_argument("--" + name, action="store_const", dest="mode", const=name, help=help_text)
     sources = parser.add_mutually_exclusive_group()
     sources.add_argument("--source-file", type=Path, help="取得元のJSONをローカルから読む")
     sources.add_argument("--source-url", help="許可された取得元のHTTPS URL")
     parser.add_argument("--jacket-url-template", help="許可されたジャケット取得先のみ（{jacket}を画像名に置換）")
+    parser.add_argument("--placeholder-missing", action="store_true", help="不足する新規画像は仮画像で補完（画像サーバーに接続しない）")
     args = parser.parse_args()
+    if args.placeholder_missing and args.mode not in ("apply", "preview"):
+        parser.error("--placeholder-missing は --apply または --preview と併用してください")
     try:
         run_update(ROOT, args.mode, source_file=args.source_file,
                    source_url=args.source_url or os.getenv("MUSIC_SOURCE_URL") or DEFAULT_SOURCE,
-                   jacket_template=args.jacket_url_template or os.getenv("JACKET_URL_TEMPLATE") or "")
+                   jacket_template=args.jacket_url_template or os.getenv("JACKET_URL_TEMPLATE") or "",
+                   placeholder_missing=args.placeholder_missing)
     except (UpdateError, OSError, ValueError) as exc:
         print(f"更新失敗: {exc}", file=sys.stderr)
         print("正式データは未反映、またはバックアップからの復旧対象です。エラーを確認してください。", file=sys.stderr)

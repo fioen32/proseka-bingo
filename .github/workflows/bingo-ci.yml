@@ -2,7 +2,7 @@ name: ビンゴ テスト・更新・公開
 
 on:
   push:
-    branches: [main, feature/music-selection, fix/selection-usability, fix/selection-flow]
+    branches: [main, feature/music-selection, fix/selection-usability, fix/selection-flow, fix/catalog-placeholder]
   schedule:
     # Daily at 03:17 JST / 18:17 UTC.
     - cron: '17 18 * * *'
@@ -86,7 +86,6 @@ jobs:
       commit_sha: ${{ steps.commit.outputs.sha }}
     env:
       MUSIC_SOURCE_URL: ${{ vars.MUSIC_SOURCE_URL }}
-      JACKET_URL_TEMPLATE: ${{ vars.JACKET_URL_TEMPLATE }}
       DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
     steps:
       - uses: actions/checkout@v6
@@ -105,7 +104,7 @@ jobs:
           python prepare_release.py --mode "$PAGES_RELEASE_MODE"
       - name: Safe update and validation
         run: |
-          python update_data.py --apply
+          python update_data.py --apply --placeholder-missing
           python update_data.py --check
           python prepare_release.py --mode "$PAGES_RELEASE_MODE"
       - name: Stage only validated release data
