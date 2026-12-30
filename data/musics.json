@@ -12220,6 +12220,23 @@
     "cheerfulExclusionReason": null
   },
   {
+    "id": 778,
+    "title": "キラー（REMIX）",
+    "reading": "きらー りみっくす",
+    "unit": "MORE MORE JUMP！",
+    "lyricist": "夏代孝明",
+    "composer": "夏代孝明",
+    "arranger": "cosMo@暴走P",
+    "isOriginal": true,
+    "publishedDate": "2026-12-21",
+    "sourcePublishedDate": "2026-12-21",
+    "releasedDate": "2026-10-03",
+    "jacket": "jacket_s_778",
+    "isAvailable": true,
+    "isCheerfulEligible": null,
+    "cheerfulExclusionReason": null
+  },
+  {
     "id": 782,
     "title": "プシ",
     "reading": "ぷし",
@@ -12662,6 +12679,23 @@
     "cheerfulExclusionReason": null
   },
   {
+    "id": 827,
+    "title": "まるで二重振り子のセカイ！",
+    "reading": "まるでにじゅうふりこのせかい",
+    "unit": "バーチャル・シンガー",
+    "lyricist": "霧四面体",
+    "composer": "霧四面体",
+    "arranger": "霧四面体",
+    "isOriginal": false,
+    "publishedDate": "2026-12-26",
+    "sourcePublishedDate": "2026-12-26",
+    "releasedDate": "2026-02-21",
+    "jacket": "jacket_s_827",
+    "isAvailable": true,
+    "isCheerfulEligible": null,
+    "cheerfulExclusionReason": null
+  },
+  {
     "id": 828,
     "title": "プレデター",
     "reading": "ぷれでたー",
@@ -12725,6 +12759,23 @@
     "sourcePublishedDate": "2026-12-11",
     "releasedDate": "2026-12-11",
     "jacket": "jacket_s_841",
+    "isAvailable": true,
+    "isCheerfulEligible": null,
+    "cheerfulExclusionReason": null
+  },
+  {
+    "id": 856,
+    "title": "BOSS",
+    "reading": "ぼす",
+    "unit": "バーチャル・シンガー",
+    "lyricist": "NIL",
+    "composer": "NIL",
+    "arranger": "NIL",
+    "isOriginal": false,
+    "publishedDate": "2026-12-29",
+    "sourcePublishedDate": "2026-12-29",
+    "releasedDate": "2025-02-21",
+    "jacket": "jacket_s_856",
     "isAvailable": true,
     "isCheerfulEligible": null,
     "cheerfulExclusionReason": null

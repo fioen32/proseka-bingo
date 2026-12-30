@@ -1,8 +1,13 @@
 {
-  "updatedAt": "2026-12-17T22:12:35+09:00",
-  "musicCount": 748,
-  "availableCount": 748,
+  "updatedAt": "2026-12-30T13:39:49+09:00",
+  "musicCount": 751,
+  "availableCount": 751,
   "confirmedCount": 0,
-  "unknownCount": 741,
-  "sha256": "8a1c6cf21bb2976273012107b048b8d99f380d6cda2bbf81c9c90e803c3a0157"
+  "unknownCount": 744,
+  "sha256": "2ae8b53c24ec93e07de0a85fd20be3455af38d2caad71cf1deaa510d0968af12",
+  "placeholderJackets": [
+    "jacket_s_778.png",
+    "jacket_s_827.png",
+    "jacket_s_856.png"
+  ]
 }
