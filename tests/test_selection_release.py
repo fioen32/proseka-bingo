@@ -72,7 +72,9 @@ class SelectionReleaseTests(unittest.TestCase):
 
     def test_feature_branch_is_tested_and_release_gated(self):
         workflow = source(".github/workflows/bingo-ci.yml")
-        self.assertIn("branches: [main, feature/music-selection, fix/selection-usability, fix/selection-flow]", workflow)
+        self.assertIn("branches: [main, feature/music-selection, fix/selection-usability, fix/selection-flow, fix/catalog-placeholder]", workflow)
+        self.assertIn("python update_data.py --apply --placeholder-missing", workflow)
+        self.assertNotIn("JACKET_URL_TEMPLATE", workflow)
         self.assertIn("node tests/selection-smoke.cjs", workflow)
         self.assertIn("node tests/selection-storage-smoke.cjs", workflow)
         self.assertIn("node tests/selection-action-smoke.cjs", workflow)

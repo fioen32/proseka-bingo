@@ -41,7 +41,7 @@ class FinalReleaseTests(unittest.TestCase):
                     self.assertIn(unquote(url.fragment),pages[linked].ids,(name,resource))
 
     def test_release_notes_and_support_content(self):
-        self.assertIn("v1.1.2",text("index.html"))
+        self.assertIn("v1.1.3",text("index.html"))
         self.assertIn("v1.1.0",text("updates.html"))
         self.assertNotIn("現在は開発中",text("selection.html"))
         for name in ["guide.html","faq.html","about.html","privacy.html","updates.html"]:
@@ -65,9 +65,9 @@ class FinalReleaseTests(unittest.TestCase):
             songs=[row(i,eligible=None if i>7 else False) for i in range(1,761)]
             raw=u.json_bytes(songs)
             (base/"data/musics.json").write_bytes(raw)
-            (base/"data/metadata.json").write_bytes(u.json_bytes({"updatedAt":NOW.isoformat(),"musicCount":760,"sha256":u.hashlib.sha256(raw).hexdigest()}))
+            (base/"data/metadata.json").write_bytes(u.json_bytes({"updatedAt":NOW.isoformat(),"musicCount":760,"sha256":u.hashlib.sha256(raw).hexdigest(),"placeholderJackets":["jacket_s_758.png","jacket_s_759.png","jacket_s_760.png"]}))
             for song in songs:
-                (base/"jackets"/(song["jacket"]+".png")).write_bytes(png())
+                (base/"jackets"/(song["jacket"]+".png")).write_bytes(u.placeholder_bytes() if song["id"]>=758 else png())
             (base/"private.txt").write_text("do not include")
             (base/"data/candidate.json").write_text("do not include")
             out=Path(tmp)/"site"
@@ -78,6 +78,8 @@ class FinalReleaseTests(unittest.TestCase):
             for name in release.WEB_FILES:
                 self.assertEqual((base/name).read_bytes(),(out/name).read_bytes(),name)
             self.assertFalse((out/"tests").exists())
+            for n in (758,759,760):
+                self.assertEqual((out/"jackets"/f"jacket_s_{n:03}.png").read_bytes(),u.placeholder_bytes())
 
 if __name__=="__main__":
     unittest.main()
