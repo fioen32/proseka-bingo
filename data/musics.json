@@ -12628,6 +12628,23 @@
     "cheerfulExclusionReason": null
   },
   {
+    "id": 823,
+    "title": "メンタルチェンソー",
+    "reading": "めんたるちぇんそー",
+    "unit": "Leo/need",
+    "lyricist": "かいりきベア",
+    "composer": "かいりきベア",
+    "arranger": "かいりきベア",
+    "isOriginal": false,
+    "publishedDate": "2026-12-30",
+    "sourcePublishedDate": "2026-12-30",
+    "releasedDate": "2021-04-03",
+    "jacket": "jacket_s_823",
+    "isAvailable": true,
+    "isCheerfulEligible": null,
+    "cheerfulExclusionReason": null
+  },
+  {
     "id": 824,
     "title": "Palette",
     "reading": "ぱれっと",
