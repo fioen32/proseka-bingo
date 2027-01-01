@@ -12764,6 +12764,23 @@
     "cheerfulExclusionReason": null
   },
   {
+    "id": 832,
+    "title": "アイラ",
+    "reading": "あいら",
+    "unit": "バーチャル・シンガー",
+    "lyricist": "n-buna",
+    "composer": "n-buna",
+    "arranger": "n-buna",
+    "isOriginal": false,
+    "publishedDate": "2027-01-01",
+    "sourcePublishedDate": "2027-01-01",
+    "releasedDate": "2015-07-08",
+    "jacket": "jacket_s_832",
+    "isAvailable": true,
+    "isCheerfulEligible": null,
+    "cheerfulExclusionReason": null
+  },
+  {
     "id": 837,
     "title": "ミューテーション",
     "reading": "みゅーてーしょん",
